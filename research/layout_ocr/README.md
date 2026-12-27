@@ -59,6 +59,7 @@ Design rationale: [docs/architecture.md](docs/architecture.md). Model comparison
 | `evaluate.py` | Product–price pair extraction and precision/recall/F1 pairing score |
 | `annotate.py` | OpenCV multi-class annotator (keys 1–8, Enter/N save, right-click delete, `--prelabels`, U undo, C clear, Q quit) |
 | `prelabel_elements.py` | RapidOCR + heuristic Stage-2 draft prelabels (v3) |
+| `predict_prelabels.py` | Run a trained Stage-2 YOLO model on card crops to write model-draft prelabels |
 | `export_card_crops.py` | Export `product_card` crops from GT labels (`--labels-dir`) or detector (`--weights`) |
 | `train_yolo.py` | YOLO training per stage + ONNX export |
 | `prepare_dataset.py` | CLI: `pool` / `import-labels` / `subset` / `split` |
