@@ -1,28 +1,22 @@
-# Python bytecode and local environments
+# Python
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
 .venv/
 venv/
 env/
 .env
+.ipynb_checkpoints/
 
-# Runtime scrape logs, intermediate datasets, and audit reports
-_internal/*
-!_internal/.gitkeep
-
-# Generated user-facing catalog exports (recreate with Jalankan_Promo.bat)
-/hasil/*
-!/hasil/.gitkeep
-
-# Test caches
-.pytest_cache/
-.coverage
-htmlcov/
-
-# Local OCR review/caches and manually approved poster price overrides are runtime artifacts.
-_internal/promo_poster_ocr_cache.csv
-_internal/promo_poster_ocr_lines.csv
-_internal/promo_poster_price_candidates.csv
-_internal/promo_poster_price_overrides.csv
-/hasil/Review_Harga_Poster_OCR.xlsx
-/hasil/Daftar_Cari_Harga_Manual.xlsx
+# Local research data, runs, weights, archives
+research/layout_ocr/data/
+research/layout_ocr/runs/
+runs/
+data/
+*.pt
+*.onnx
+*.engine
+*.zip
+*.bak

@@ -1,0 +1,233 @@
+# Layout OCR — Hierarchical 2-Stage YOLO11n + RapidOCR
+
+![Status](https://img.shields.io/badge/status-research%20in%20progress-yellow)
+![Tests](https://img.shields.io/badge/tests-65%20passing-brightgreen)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+
+Research pipeline for extracting product–price pairs from dense retail promo posters (Alfamart, Alfamidi, Indomaret). A 2-stage detector separates card layout and semantic element roles before OCR, so promo prices are not confused with product names, normal prices, badges, or unit labels.
+
+All components are free and open-source, trainable on **Google Colab (T4 GPU)** or locally on CPU.
+
+## Contents
+
+- [Architecture](#architecture)
+- [Package layout](#package-layout)
+- [Workflow](#workflow)
+  1. [Collect poster pool](#1-collect-poster-pool)
+  2. [Import old Stage-1 labels](#2-import-old-stage-1-labels-optional)
+  3. [Annotate](#3-annotate)
+  4. [Split dataset](#4-split-dataset)
+  5. [Train](#5-train)
+  6. [Inference](#6-inference)
+  7. [Evaluate pairing](#7-evaluate-pairing)
+- [Dataset status](#dataset-status)
+- [Prelabel heuristics v3](#prelabel-heuristics-v3)
+- [Roadmap](#roadmap)
+- [License notes](#license-notes)
+
+## Architecture
+
+```
+Full poster
+   │
+   ▼  Stage 1 — YOLO11n (3 classes)
+[product_card] [header_banner] [footer_info]
+   │
+   ├── crop per product_card ──► Stage 2 — YOLO11n (8 classes)
+   │                              product_name, product_image, normal_price,
+   │                              promo_price, unit_label, discount_badge,
+   │                              promo_badge, bundle_badge
+   │                                 │
+   │                                 ▼  RapidOCR (PP-OCRv6 Small, ONNX)
+   │                              OCR on text elements only
+   │
+   ▼
+Output JSON: cards → elements → fields (text per class) → product-price pairs
+```
+
+Product–price association comes from **parent card + element class**, not proximity heuristics. `product_image` is skipped by OCR; every text class is OCR'd per element box.
+
+Design rationale: [docs/architecture.md](docs/architecture.md). Model comparison: [docs/model-selection.md](docs/model-selection.md).
+
+## Package layout
+
+| Path | Purpose |
+| --- | --- |
+| `schema.py` | Stage 1/2 taxonomy, box ↔ YOLO conversion, label I/O, `data.yaml` |
+| `dataset.py` | SHA-256 poster pool dedupe, merchant filters, legacy label import, subset selection, deterministic split |
+| `pipeline.py` | `analyze_poster`, `parse_rupiah`, `UltralyticsDetector`, `RapidOCRText` |
+| `evaluate.py` | Product–price pair extraction and precision/recall/F1 pairing score |
+| `annotate.py` | OpenCV multi-class annotator (keys 1–8, Enter/N save, right-click delete, `--prelabels`, U undo, C clear, Q quit) |
+| `prelabel_elements.py` | RapidOCR + heuristic Stage-2 draft prelabels (v3) |
+| `export_card_crops.py` | Export `product_card` crops from GT labels (`--labels-dir`) or detector (`--weights`) |
+| `train_yolo.py` | YOLO training per stage + ONNX export |
+| `prepare_dataset.py` | CLI: `pool` / `import-labels` / `subset` / `split` |
+| `run_pipeline.py` | CLI: poster → JSON analysis + pairs |
+| `colab/train_yolo11n.ipynb` | Google Colab T4 training notebook |
+| `docs/` | Architecture and model-selection notes |
+| `tests/` | 65 tests covering schema, dataset, prelabel, annotate, pipeline, evaluate, training |
+
+## Requirements
+
+```bash
+python -m pip install -r requirements.txt
+python -X utf8 -m pytest research/layout_ocr -q
+```
+
+Run all commands below from the repository root. Use whichever Python 3.10+ interpreter is active in your environment (for example `python -X utf8 ...` on Windows with UTF-8 output).
+
+## Workflow
+
+### 1. Collect poster pool
+
+```powershell
+python -X utf8 -m research.layout_ocr.prepare_dataset pool --source <legacy-dataset>/data/collected --source <legacy-dataset>/data/posters --source <legacy-dataset>/data/scanharga_posters --source <legacy-dataset>/data/alfamidi_scanharga_2026-11-16 --source <legacy-dataset>/data/alfamidi_scanharga_unannotated --source <legacy-dataset>/data/card_detector/images --merchant alfamart --merchant alfamidi --merchant indomaret --override 0b3b5747e27eaf77=indomaret --override b600c5a3367cc087=alfamart --out research\layout_ocr\data\pool
+```
+
+Produces `pool/images/` (hash-named) and `pool/manifest.csv` with a `merchant` column. **Current focus merchants: Alfamart, Alfamidi, Indomaret** (Superindo excluded). Use `--override KEY=MERCHANT` for hash-named files whose merchant is known; duplicates from other sources are detected automatically.
+
+### 2. Import old Stage-1 labels (optional)
+
+```powershell
+python -X utf8 -m research.layout_ocr.prepare_dataset import-labels --pool-images research\layout_ocr\data\pool\images --labels-out research\layout_ocr\data\stage1\labels_src --source-images <legacy-dataset>/data/card_detector/images --source-labels <legacy-dataset>/data/card_detector/labels
+```
+
+### 3. Annotate
+
+**Stage 1** (3 classes) on full posters:
+
+```powershell
+python -X utf8 -m research.layout_ocr.annotate --images research\layout_ocr\data\pool\images --labels research\layout_ocr\data\stage1\labels_src --stage stage1 --only-missing
+```
+
+**Stage 2** (8 classes) on card crops:
+
+1. Export crops from **ground-truth Stage-1 labels** (accurate; class `product_card`):
+
+   ```powershell
+   python -X utf8 -m research.layout_ocr.export_card_crops --images research\layout_ocr\data\pool\images --labels-dir research\layout_ocr\data\stage1\labels_src --out research\layout_ocr\data\stage2\cards --padding 0.015
+   ```
+
+   Detector-based cropping (`--weights ...`) is also supported, but the old baseline `promo_card_yolo11n.pt` over-detects (~58 boxes/poster vs ~20 GT), so only use it after retraining Stage 1.
+
+2. Select a balanced annotation subset (round-robin per poster, drop crops <48 px):
+
+   ```powershell
+   python -X utf8 -m research.layout_ocr.prepare_dataset subset --crops-csv research\layout_ocr\data\stage2\cards\crops.csv --crop-images research\layout_ocr\data\stage2\cards\images --out research\layout_ocr\data\stage2\annotate --limit 500 --per-source-limit 15 --min-side 48 --seed 42
+   ```
+
+3. Generate automatic prelabels (RapidOCR + heuristics; `product_image` stays manual):
+
+   ```powershell
+   python -X utf8 -m research.layout_ocr.prelabel_elements --images research\layout_ocr\data\stage2\annotate\images --out research\layout_ocr\data\stage2\prelabels --workers 4
+   ```
+
+4. Review/correct annotations (prelabels are loaded as drafts for crops without labels; right-click a box to delete, then redraw):
+
+   ```powershell
+   python -X utf8 -m research.layout_ocr.annotate --images research\layout_ocr\data\stage2\annotate\images --labels research\layout_ocr\data\stage2\labels_src --prelabels research\layout_ocr\data\stage2\prelabels --stage stage2 --only-missing
+   ```
+
+### 4. Split dataset
+
+```powershell
+python -X utf8 -m research.layout_ocr.prepare_dataset split --images research\layout_ocr\data\pool\images --labels research\layout_ocr\data\stage1\labels_src --out research\layout_ocr\data\stage1 --stage stage1 --val-ratio 0.2 --seed 42
+python -X utf8 -m research.layout_ocr.prepare_dataset split --images research\layout_ocr\data\stage2\annotate\images --labels research\layout_ocr\data\stage2\labels_src --out research\layout_ocr\data\stage2 --stage stage2 --val-ratio 0.2 --seed 42
+```
+
+### 5. Train
+
+Locally (CPU/GPU):
+
+```powershell
+python -X utf8 -m research.layout_ocr.train_yolo --stage stage1 --data research\layout_ocr\data\stage1\data.yaml --base-model yolo11n.pt --epochs 50 --imgsz 1024 --batch 8 --project research\layout_ocr\runs --export-onnx
+python -X utf8 -m research.layout_ocr.train_yolo --stage stage2 --data research\layout_ocr\data\stage2\data.yaml --base-model yolo11n.pt --epochs 60 --imgsz 640 --batch 16 --project research\layout_ocr\runs --export-onnx
+```
+
+On **Google Colab (T4)**: upload the `research/layout_ocr/data` folder (or a zip) to Google Drive and follow [`colab/train_yolo11n.ipynb`](colab/train_yolo11n.ipynb).
+
+### 6. Inference
+
+```python
+from research.layout_ocr import pipeline, evaluate
+from research.layout_ocr.run_pipeline import load_bgr
+
+stage1 = pipeline.UltralyticsDetector("runs/yolo11n_stage1/weights/best.pt", "stage1", imgsz=1280)
+stage2 = pipeline.UltralyticsDetector("runs/yolo11n_stage2/weights/best.pt", "stage2", imgsz=640)
+ocr = pipeline.RapidOCRText()
+
+analysis = pipeline.analyze_poster(
+    load_bgr("poster.jpg"), stage1, stage2, ocr,
+    min_card_confidence=0.25, min_element_confidence=0.25,
+)
+pairs = evaluate.extract_pairs(analysis)
+print(pairs)
+```
+
+CLI:
+
+```powershell
+python -X utf8 -m research.layout_ocr.run_pipeline --image poster.jpg --stage1-weights runs\yolo11n_stage1\weights\best.pt --stage2-weights runs\yolo11n_stage2\weights\best.pt --out hasil\poster.json
+```
+
+### 7. Evaluate pairing
+
+```powershell
+python -X utf8 -m research.layout_ocr.evaluate --pred hasil\pairs_pred.json --gt hasil\pairs_gt.json
+```
+
+## Dataset status
+
+Focus merchants (Superindo excluded):
+
+- `data/pool/`: **29 unique posters** — 13 Indomaret, 15 Alfamidi, 1 Alfamart (SHA-256 dedupe).
+- `data/stage1/`: **29 labeled posters** (568 `product_card` boxes imported by hash from old labels), split **23 train / 6 val**.
+- `data/stage2/cards/`: **568 card crops** exported from Stage-1 GT labels (`--labels-dir`).
+- `data/stage2/annotate/`: **300 selected crops** (29 posters, 2–15 crops/poster, min side 48 px) for 8-class annotation.
+- `data/stage2/labels_src/`: **90 annotated crops** (210 remaining).
+- `data/stage2/prelabels/`: **1,194 draft boxes v3** for 300 crops — product_name 298, normal_price 271, promo_price 330, unit_label 110, discount_badge 57, promo_badge 107, bundle_badge 21, product_image 0 (manual).
+
+Data (`data/`), weights (`*.pt`/`*.onnx`), and `runs/` are not committed (see `.gitignore`).
+
+## Prelabel heuristics v3
+
+`prelabel_elements.py` turns RapidOCR line boxes into draft Stage-2 boxes:
+
+- price fragment merge (`Li22.` + `.700` → merged price box)
+- badge phrase merge (`Beli2` + `Gratis` + `1`, split `Lebih` + `Hemat`)
+- contextual 3-digit top-right price (`380`)
+- top-left `product_name` picker over bottom packaging/fine print
+- ignore fine print (`keterangan lebih lanjut`, `hubungi`, `promo yang bertanda`)
+- nested `unit_label` inside `product_name` (newer annotation convention)
+
+Evaluated on 90 annotated crops (IoU-style class coverage tolerance 0.4):
+
+| Version | Miss | Extra | Notes |
+| --- | --- | --- | --- |
+| v2 baseline | 32 | 50 | tuned on first 52 crops |
+| v3 (current) | **11** | **31** | new-38 subset: miss 6 / extra 8 |
+
+v3 has 19 regression tests in `tests/test_layout_prelabel.py`. Most remaining extras are nested `unit_label` boxes in older annotations and ambiguous badge phrases such as "2 Lebih Hemat" (labeled as promo badge in some cards, bundle badge in others).
+
+## Roadmap
+
+- [ ] Finish reviewing remaining 210 Stage-2 crops in `annotate.py`.
+- [ ] Enrich dataset with more Alfamart posters (currently only 1 source poster).
+- [ ] Train Stage-1 and Stage-2 YOLO11n on Colab and export ONNX.
+- [ ] Measure per-class mAP@0.5 and end-to-end product–price pairing F1.
+- [ ] Compare against flat 1-stage detector and plain OCR + proximity baseline.
+- [ ] Release annotated poster dataset if merchant image usage permits.
+
+## Target metrics
+
+| Metric | Target |
+| --- | --- |
+| Stage 1 mAP@0.5 | > 90% |
+| Stage 2 mAP@0.5 | > 85% |
+| Product–price pairing | > 90% F1 |
+
+## License notes
+
+- **Ultralytics YOLO11n**: AGPL-3.0 — fine for research; commercial deployment requires an Ultralytics license or a different model.
+- **RapidOCR / PP-OCRv6 Small**: Apache-2.0.
+- Repository code: MIT (see root `LICENSE`).

@@ -1,0 +1,6 @@
+# Data & artefak riset (tidak di-commit)
+data/
+runs/
+*.pt
+*.onnx
+__pycache__/

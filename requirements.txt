@@ -1,11 +1,8 @@
-# Runtime dependencies for the merchant promo collector and Excel export.
-requests>=2.31,<3
-beautifulsoup4>=4.12,<5
-openpyxl>=3.1,<4
-
-# Local OCR only; no cloud OCR API. RapidOCR runs on CPU through ONNX Runtime.
+# Core research dependencies
+ultralytics>=8.3,<9
 rapidocr>=3.10,<4
 onnxruntime>=1.17,<2
 Pillow>=10.0,<13
 opencv-python-headless>=4.8,<5
-pytesseract>=0.3.13,<1
+numpy>=1.26
+PyYAML>=6.0
