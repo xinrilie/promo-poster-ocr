@@ -1,7 +1,7 @@
 # Layout OCR — Hierarchical 2-Stage YOLO11n + RapidOCR
 
 ![Status](https://img.shields.io/badge/status-research%20in%20progress-yellow)
-![Tests](https://img.shields.io/badge/tests-65%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-70%20passing-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
 Research pipeline for extracting product–price pairs from dense retail promo posters (Alfamart, Alfamidi, Indomaret). A 2-stage detector separates card layout and semantic element roles before OCR, so promo prices are not confused with product names, normal prices, badges, or unit labels.
@@ -60,13 +60,14 @@ Design rationale: [docs/architecture.md](docs/architecture.md). Model comparison
 | `annotate.py` | OpenCV multi-class annotator (keys 1–8, Enter/N save, right-click delete, `--prelabels`, U undo, C clear, Q quit) |
 | `prelabel_elements.py` | RapidOCR + heuristic Stage-2 draft prelabels (v3) |
 | `predict_prelabels.py` | Run a trained Stage-2 YOLO model on card crops to write model-draft prelabels |
+| `make_release.py` | Build versioned release archives (source, dataset, weights) + manifest |
 | `export_card_crops.py` | Export `product_card` crops from GT labels (`--labels-dir`) or detector (`--weights`) |
 | `train_yolo.py` | YOLO training per stage + ONNX export |
 | `prepare_dataset.py` | CLI: `pool` / `import-labels` / `subset` / `split` |
 | `run_pipeline.py` | CLI: poster → JSON analysis + pairs |
 | `colab/train_yolo11n.ipynb` | Google Colab T4 training notebook |
 | `docs/` | Architecture and model-selection notes |
-| `tests/` | 65 tests covering schema, dataset, prelabel, annotate, pipeline, evaluate, training |
+| `tests/` | 70 tests covering schema, dataset, prelabel, annotate, pipeline, evaluate, training, release |
 
 ## Requirements
 
@@ -185,10 +186,22 @@ Focus merchants (Superindo excluded):
 - `data/stage1/`: **29 labeled posters** (568 `product_card` boxes imported by hash from old labels), split **23 train / 6 val**.
 - `data/stage2/cards/`: **568 card crops** exported from Stage-1 GT labels (`--labels-dir`).
 - `data/stage2/annotate/`: **300 selected crops** (29 posters, 2–15 crops/poster, min side 48 px) for 8-class annotation.
-- `data/stage2/labels_src/`: **90 annotated crops** (210 remaining).
+- `data/stage2/labels_src/`: **300 annotated crops** — 1,447 boxes (product_name 303, product_image 326, normal_price 274, promo_price 325, unit_label 25, discount_badge 52, promo_badge 107, bundle_badge 35), split **240 train / 60 val**.
 - `data/stage2/prelabels/`: **1,194 draft boxes v3** for 300 crops — product_name 298, normal_price 271, promo_price 330, unit_label 110, discount_badge 57, promo_badge 107, bundle_badge 21, product_image 0 (manual).
+- `data/stage2/prelabels_model/`, `data/stage2/prelabels_hybrid/`: model-draft and hybrid drafts for all 300 crops.
 
 Data (`data/`), weights (`*.pt`/`*.onnx`), and `runs/` are not committed (see `.gitignore`).
+
+## Releases
+
+Versioned releases bundle source code, dataset, and (when present in `research/layout_ocr/weights/`) preliminary weights, plus a manifest with SHA-256 checksums:
+
+```powershell
+python -X utf8 -m research.layout_ocr.make_release --version v0.2.0
+gh release create v0.2.0 research\layout_ocr\releases\promo_poster_ocr_v0.2.0_* --title "v0.2.0" --notes "..."
+```
+
+Release archives are written to `research/layout_ocr/releases/` (ignored by git).
 
 ## Prelabel heuristics v3
 
@@ -212,12 +225,13 @@ v3 has 19 regression tests in `tests/test_layout_prelabel.py`. Most remaining ex
 
 ## Roadmap
 
-- [ ] Finish reviewing remaining 210 Stage-2 crops in `annotate.py`.
+- [x] Review all 300 Stage-2 crops in `annotate.py` (1,447 boxes).
+- [x] Train preliminary Stage-1 and Stage-2 YOLO11n on Colab T4 and export ONNX.
+- [ ] Retrain final Stage-2 on the full 300-crop dataset (240 train / 60 val).
 - [ ] Enrich dataset with more Alfamart posters (currently only 1 source poster).
-- [ ] Train Stage-1 and Stage-2 YOLO11n on Colab and export ONNX.
 - [ ] Measure per-class mAP@0.5 and end-to-end product–price pairing F1.
 - [ ] Compare against flat 1-stage detector and plain OCR + proximity baseline.
-- [ ] Release annotated poster dataset if merchant image usage permits.
+- [x] Release annotated Stage-2 dataset through GitHub Releases (v0.2.0).
 
 ## Target metrics
 
