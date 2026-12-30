@@ -186,7 +186,7 @@ Focus merchants (Superindo excluded):
 - `data/stage1/`: **29 labeled posters** (568 `product_card` boxes imported by hash from old labels), split **23 train / 6 val**.
 - `data/stage2/cards/`: **568 card crops** exported from Stage-1 GT labels (`--labels-dir`).
 - `data/stage2/annotate/`: **300 selected crops** (29 posters, 2–15 crops/poster, min side 48 px) for 8-class annotation.
-- `data/stage2/labels_src/`: **300 annotated crops** — 1,447 boxes (product_name 303, product_image 326, normal_price 274, promo_price 325, unit_label 25, discount_badge 52, promo_badge 107, bundle_badge 35), split **240 train / 60 val**.
+- `data/stage2/labels_src/`: **300 annotated crops** — 1,429 boxes (product_name 303, product_image 314, normal_price 270, promo_price 326, unit_label 23, discount_badge 52, promo_badge 106, bundle_badge 35), split **240 train / 60 val**. 21 label files were refined in v0.4.0 (dedupe, price class, packaging-only `product_image`, badge/unit fixes).
 - `data/stage2/prelabels/`: **1,194 draft boxes v3** for 300 crops — product_name 298, normal_price 271, promo_price 330, unit_label 110, discount_badge 57, promo_badge 107, bundle_badge 21, product_image 0 (manual).
 - `data/stage2/prelabels_model/`, `data/stage2/prelabels_hybrid/`, `data/stage2/prelabels_final/`: model-draft, hybrid, and final-model drafts for all 300 crops.
 
@@ -194,7 +194,7 @@ Data (`data/`), weights (`*.pt`/`*.onnx`), and `runs/` are not committed (see `.
 
 ## Releases
 
-Versioned releases bundle source code, dataset, and (when present in `research/layout_ocr/weights/`) preliminary weights, plus a manifest with SHA-256 checksums:
+Versioned releases bundle source code, dataset, and (when present in `research/layout_ocr/weights/`) trained weights, plus a manifest with SHA-256 checksums:
 
 ```powershell
 python -X utf8 -m research.layout_ocr.make_release --version v0.2.0
@@ -202,6 +202,8 @@ gh release create v0.2.0 research\layout_ocr\releases\promo_poster_ocr_v0.2.0_* 
 ```
 
 Release archives are written to `research/layout_ocr/releases/` (ignored by git).
+
+Latest release: **v0.4.0** — refined 300-crop dataset (21 Stage-2 label files fixed) + retrained Stage-2 weights.
 
 ## Prelabel heuristics v3
 
@@ -225,23 +227,26 @@ v3 has 19 regression tests in `tests/test_layout_prelabel.py`. Most remaining ex
 
 ## Roadmap
 
-- [x] Review all 300 Stage-2 crops in `annotate.py` (1,447 boxes).
+- [x] Review all 300 Stage-2 crops in `annotate.py` (1,429 boxes after v0.4.0 audit).
 - [x] Train preliminary Stage-1 and Stage-2 YOLO11n on Colab T4 and export ONNX.
-- [x] Retrain final Stage-2 on the full 300-crop dataset (240 train / 60 val): mAP@0.5 90.1%, mAP@50-95 68.6%.
+- [x] Retrain final Stage-2 on the full 300-crop dataset (240 train / 60 val): mAP@0.5 90.1%, mAP@50-95 68.6% (v0.3.0, old labels); v0.4.0 refined labels: mAP@0.5 88.6%, mAP@50-95 66.6%.
 - [ ] Enrich dataset with more Alfamart posters (currently only 1 source poster).
 - [ ] Measure per-class mAP@0.5 and end-to-end product–price pairing F1.
 - [ ] Compare against flat 1-stage detector and plain OCR + proximity baseline.
 - [x] Release annotated Stage-2 dataset through GitHub Releases (v0.2.0).
 
-## Training results (2026-12-27)
+## Training results (2026-12-30)
 
 | Model | Data | Epochs | mAP@0.5 | mAP@50-95 |
 | --- | --- | --- | --- | --- |
 | Stage 1 YOLO11n | 23 train / 6 val posters | 60 | 95.0% | — |
 | Stage 2 YOLO11n (preliminary) | 72 train / 18 val crops | 80 | 69.6% | 46.8% |
-| Stage 2 YOLO11n (final) | 240 train / 60 val crops | 80 | **90.1%** | **68.6%** |
+| Stage 2 YOLO11n (v0.3.0, old labels) | 240 train / 60 val crops | 80 | 90.1% | 68.6% |
+| Stage 2 YOLO11n (v0.4.0, refined labels) | 240 train / 60 val crops | 80 (early stop 64, best 39) | **88.6%** | **66.6%** |
 
-Stage-2 final coverage on val 60 (class match, box coverage >= 0.4): model-only miss=22 / extra=28; hybrid heuristic-text + model image/unit miss=11 / extra=10.
+v0.3.0 metrics were measured before the v0.4.0 label audit (13 train / 8 val label files changed), so they are not directly comparable with v0.4.0. v0.4.0 Colab T4 validation on `best.pt`: P 90.9%, R 83.1%, mAP@0.5 88.6%, mAP@50-95 66.6%; local CPU re-validation: P 91.1%, R 82.3%, mAP@0.5 88.3%, mAP@50-95 66.5% (60 val crops, 287 instances).
+
+Stage-2 coverage on val 60 (v0.3.0, old labels, class match, box coverage >= 0.4): model-only miss=22 / extra=28; hybrid heuristic-text + model image/unit miss=11 / extra=10.
 
 ## Target metrics
 

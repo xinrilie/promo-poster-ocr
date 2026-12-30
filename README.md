@@ -6,7 +6,7 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![YOLO11n](https://img.shields.io/badge/detection-YOLO11n-orange)
 ![OCR](https://img.shields.io/badge/OCR-RapidOCR%20ONNX-green)
-![Tests](https://img.shields.io/badge/tests-65%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-70%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT%20(code)%20%2F%20AGPL--3.0%20(YOLO)-lightgrey)
 
 Retail promo posters (Alfamart, Alfamidi, Indomaret) pack 20–30 products per page with overlapping prices, badges, and variant labels. Plain OCR reads the text, but **product–price pairing breaks** under proximity heuristics. This project detects layout first, then OCRs only the right regions.
@@ -69,9 +69,11 @@ Training: upload the dataset from `prepare_dataset split` to Google Drive and ru
 | --- | --- |
 | Source posters | 29 (13 Indomaret, 15 Alfamidi, 1 Alfamart) |
 | Stage 1 labels | 568 `product_card` boxes, split 23 train / 6 val |
-| Stage 2 annotation set | 300 card crops (90 annotated, 210 remaining) |
+| Stage 2 annotation set | 300 card crops (all annotated, 1,429 boxes) |
 | Stage 2 prelabel v3 | 1,194 draft boxes across 300 crops |
-| Tests | 65 layout + pipeline tests |
+| Tests | 70 layout + pipeline tests |
+
+Latest release: **[v0.4.0](https://github.com/xinrilie/promo-poster-ocr/releases/tag/v0.4.0)** — refined 300-crop dataset (21 Stage-2 label files fixed) + retrained Stage-2 weights.
 
 Data, weights, and runs are gitignored. See the workflow to regenerate them locally.
 
@@ -85,7 +87,7 @@ Data, weights, and runs are gitignored. See the workflow to regenerate them loca
 ## Current Limitations
 
 - Only **1 Alfamart** poster included so far; cross-merchant generalization still to be measured.
-- 210 of 300 Stage-2 crops still need manual review.
+- Stage-2 labels received a v0.4.0 audit (21 files refined); newly added posters still need manual review.
 - `product_image` is manual (no prelabel heuristic).
 - Badge ambiguity: phrases like "2 Lebih Hemat" can appear as either promo or bundle badge depending on card context.
 
