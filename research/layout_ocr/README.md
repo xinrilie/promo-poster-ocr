@@ -203,7 +203,7 @@ gh release create v0.2.0 research\layout_ocr\releases\promo_poster_ocr_v0.2.0_* 
 
 Release archives are written to `research/layout_ocr/releases/` (ignored by git).
 
-Latest release: **v0.4.0** — refined 300-crop dataset (21 Stage-2 label files fixed) + retrained Stage-2 weights.
+Latest release: **v0.4.1** — refined 300-crop dataset (21 Stage-2 label files fixed) + Stage-2 weights from v0.3.0 (`92.5%` mAP@0.5 / `70.2%` mAP@50-95 on refined val-60). v0.4.0 retrained weights are superseded (see Training results).
 
 ## Prelabel heuristics v3
 
@@ -229,7 +229,7 @@ v3 has 19 regression tests in `tests/test_layout_prelabel.py`. Most remaining ex
 
 - [x] Review all 300 Stage-2 crops in `annotate.py` (1,429 boxes after v0.4.0 audit).
 - [x] Train preliminary Stage-1 and Stage-2 YOLO11n on Colab T4 and export ONNX.
-- [x] Retrain final Stage-2 on the full 300-crop dataset (240 train / 60 val): mAP@0.5 90.1%, mAP@50-95 68.6% (v0.3.0, old labels); v0.4.0 refined labels: mAP@0.5 88.6%, mAP@50-95 66.6%.
+- [x] Retrain final Stage-2 on the full 300-crop dataset (240 train / 60 val): v0.3.0 weights score 92.5% / 70.2% on refined val-60 (90.1% / 68.6% on old labels); v0.4.0 retrain (88.3% / 66.5%) regressed on `unit_label`, so v0.4.1 keeps the v0.3.0 weights.
 - [ ] Enrich dataset with more Alfamart posters (currently only 1 source poster).
 - [ ] Measure per-class mAP@0.5 and end-to-end product–price pairing F1.
 - [ ] Compare against flat 1-stage detector and plain OCR + proximity baseline.
@@ -237,14 +237,19 @@ v3 has 19 regression tests in `tests/test_layout_prelabel.py`. Most remaining ex
 
 ## Training results (2026-12-30)
 
-| Model | Data | Epochs | mAP@0.5 | mAP@50-95 |
-| --- | --- | --- | --- | --- |
-| Stage 1 YOLO11n | 23 train / 6 val posters | 60 | 95.0% | — |
-| Stage 2 YOLO11n (preliminary) | 72 train / 18 val crops | 80 | 69.6% | 46.8% |
-| Stage 2 YOLO11n (v0.3.0, old labels) | 240 train / 60 val crops | 80 | 90.1% | 68.6% |
-| Stage 2 YOLO11n (v0.4.0, refined labels) | 240 train / 60 val crops | 80 (early stop 64, best 39) | **88.6%** | **66.6%** |
+| Model | Train labels | Val labels | Epochs | mAP@0.5 | mAP@50-95 |
+| --- | --- | --- | --- | --- | --- |
+| Stage 1 YOLO11n | 23 train / 6 val posters | Stage-1 val | 60 | 95.0% | — |
+| Stage 2 YOLO11n (preliminary) | 72 train / 18 val crops | old | 80 | 69.6% | 46.8% |
+| Stage 2 YOLO11n (v0.3.0 weights) | 240 old-label crops | old | 80 | 90.1% | 68.6% |
+| Stage 2 YOLO11n (v0.3.0 weights, shipped in v0.4.1) | 240 old-label crops | refined | 80 | **92.5%** | **70.2%** |
+| Stage 2 YOLO11n (v0.4.0 retrain, superseded) | 240 refined crops | refined | 80 (early stop 64, best 39) | 88.3% | 66.5% |
 
-v0.3.0 metrics were measured before the v0.4.0 label audit (13 train / 8 val label files changed), so they are not directly comparable with v0.4.0. v0.4.0 Colab T4 validation on `best.pt`: P 90.9%, R 83.1%, mAP@0.5 88.6%, mAP@50-95 66.6%; local CPU re-validation: P 91.1%, R 82.3%, mAP@0.5 88.3%, mAP@50-95 66.5% (60 val crops, 287 instances).
+Apple-to-apple on refined val-60 (60 crops, 287 instances, local CPU re-validation unless noted):
+
+- v0.3.0 weights: P 87.2%, R 91.1%, mAP@0.5 **92.5%**, mAP@50-95 **70.2%**.
+- v0.4.0 retrained weights: Colab T4 P 90.9%, R 83.1%, mAP@0.5 88.6%, mAP@50-95 66.6%; local CPU P 91.1%, R 82.3%, mAP@0.5 88.3%, mAP@50-95 66.5%.
+- Excluding `unit_label`, the v0.4.0 retrain is slightly better: mAP@0.5 92.5% vs 91.5%, mAP@50-95 69.3% vs 68.5%. The aggregate drop is isolated to `unit_label` (only 2 val boxes in 1 image; AP50 0.595 vs 0.995). Two extra retrains (seed 0, `unit_label` oversampling x3) did not recover it (AP50 0.284 and 0.663). v0.4.1 therefore ships the refined dataset with the v0.3.0 Stage-2 weights.
 
 Stage-2 coverage on val 60 (v0.3.0, old labels, class match, box coverage >= 0.4): model-only miss=22 / extra=28; hybrid heuristic-text + model image/unit miss=11 / extra=10.
 

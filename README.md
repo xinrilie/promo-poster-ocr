@@ -73,7 +73,7 @@ Training: upload the dataset from `prepare_dataset split` to Google Drive and ru
 | Stage 2 prelabel v3 | 1,194 draft boxes across 300 crops |
 | Tests | 70 layout + pipeline tests |
 
-Latest release: **[v0.4.0](https://github.com/xinrilie/promo-poster-ocr/releases/tag/v0.4.0)** — refined 300-crop dataset (21 Stage-2 label files fixed) + retrained Stage-2 weights.
+Latest release: **[v0.4.1](https://github.com/xinrilie/promo-poster-ocr/releases/tag/v0.4.1)** — refined 300-crop dataset (21 Stage-2 label files fixed) + Stage-2 weights from v0.3.0 (best aggregate on refined val-60: 92.5% mAP@0.5, 70.2% mAP@50-95).
 
 Data, weights, and runs are gitignored. See the workflow to regenerate them locally.
 
@@ -88,6 +88,7 @@ Data, weights, and runs are gitignored. See the workflow to regenerate them loca
 
 - Only **1 Alfamart** poster included so far; cross-merchant generalization still to be measured.
 - Stage-2 labels received a v0.4.0 audit (21 files refined); newly added posters still need manual review.
+- `unit_label` is rare (23 boxes, only 2 in val-60): v0.4.0 retrains lost it, so v0.4.1 keeps the v0.3.0 weights. Needs more examples and a stratified split.
 - `product_image` is manual (no prelabel heuristic).
 - Badge ambiguity: phrases like "2 Lebih Hemat" can appear as either promo or bundle badge depending on card context.
 
