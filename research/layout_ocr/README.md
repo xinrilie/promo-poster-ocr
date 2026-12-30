@@ -178,6 +178,39 @@ python -X utf8 -m research.layout_ocr.run_pipeline --image poster.jpg --stage1-w
 python -X utf8 -m research.layout_ocr.evaluate --pred hasil\pairs_pred.json --gt hasil\pairs_gt.json
 ```
 
+### 8. Evaluate honestly (grouped-by-poster + OCR text benchmark)
+
+**Grouped-by-poster split.** Cek kebocoran poster antara train dan val, lalu bikin split yang mengelompokkan semua crop dari poster yang sama ke satu split:
+
+```powershell
+python -X utf8 -m research.layout_ocr.group_eval check --data-root research\layout_ocr\data\stage2
+python -X utf8 -m research.layout_ocr.group_eval split --data-root research\layout_ocr\data\stage2 --out research\layout_ocr\data\stage2_grouped --val-ratio 0.2 --seed 42 --force
+```
+
+**OCR text benchmark** (oracle box: OCR hanya dijalankan pada box ground-truth, jadi mengukur akurasi teks tanpa noise deteksi). Ground truth ada di `benchmarks/ocr_text_v1.json`:
+
+```powershell
+python -X utf8 -m research.layout_ocr.ocr_bench predict --gt research\layout_ocr\benchmarks\ocr_text_v1.json --images-dir research\layout_ocr\data\stage2\images\val --out hasil\ocr_pred_v1.json
+python -X utf8 -m research.layout_ocr.ocr_bench score --gt research\layout_ocr\benchmarks\ocr_text_v1.json --pred hasil\ocr_pred_v1.json --out hasil\ocr_score_v1.json
+```
+
+Aturan skor: harga cocok jika nilai integer hasil `parse_rupiah` sama; `product_name` cocok jika similaritas teks ternormalisasi >= 0.85 atau token F1 >= 0.8; badge/unit_label cocok jika teks ternormalisasi sama persis. Output berisi akurasi per kelas, rata-rata similaritas karakter, token F1, parse rate harga, dan daftar mismatch.
+
+Baseline v1 (2026-12-30, RapidOCR `PP-OCRv6_det_small` + `PP-OCRv6_rec_small`, oracle box tanpa padding): **30/75 cocok (40.0%)**, rata-rata similaritas karakter 0.639.
+
+| Kelas | Box | Cocok | Akurasi | Char sim | Token F1 | Catatan |
+| --- | --- | --- | --- | --- | --- | --- |
+| product_name | 16 | 14 | 87.5% | 0.954 | 0.893 | relatif sehat |
+| unit_label | 2 | 2 | 100.0% | 1.000 | 1.000 | sampel sangat sedikit |
+| discount_badge | 10 | 5 | 50.0% | 0.840 | 0.847 | kata terpotong / urutan terbalik |
+| promo_price | 16 | 5 | 31.3% | 0.699 | 0.565 | parse rate 62.5%; titik terbaca jadi spasi (`Rp 26 .500` → 26) |
+| promo_badge | 10 | 2 | 20.0% | 0.538 | 0.480 | `TEBUS`/`Harga Spesial` sering kosong |
+| bundle_badge | 8 | 1 | 12.5% | 0.470 | 0.299 | `2 Pcs`/`Harga/pck` kosong, `2 Lebih Hemat` terpotong |
+| normal_price | 13 | 1 | 7.7% | 0.149 | 0.128 | parse rate 15.4%; banyak box harga coret/strikethrough kosong |
+| **Total** | **75** | **30** | **40.0%** | **0.639** | **0.569** | |
+
+Temuan utama: menjalankan full RapidOCR (deteksi + rec) pada crop box yang ketat membuat ~20 box text-bearing tidak terbaca sama sekali (warning `text detection result is empty`), dan `parse_rupiah` mengambil angka pertama dari angka yang terpecah spasi. Ini baseline jujur yang wajar dibandingkan setelah padding/upscale/rec-only di step berikutnya.
+
 ## Dataset status
 
 Focus merchants (Superindo excluded):
@@ -187,6 +220,8 @@ Focus merchants (Superindo excluded):
 - `data/stage2/cards/`: **568 card crops** exported from Stage-1 GT labels (`--labels-dir`).
 - `data/stage2/annotate/`: **300 selected crops** (29 posters, 2–15 crops/poster, min side 48 px) for 8-class annotation.
 - `data/stage2/labels_src/`: **300 annotated crops** — 1,429 boxes (product_name 303, product_image 314, normal_price 270, promo_price 326, unit_label 23, discount_badge 52, promo_badge 106, bundle_badge 35), split **240 train / 60 val**. 21 label files were refined in v0.4.0 (dedupe, price class, packaging-only `product_image`, badge/unit fixes).
+- **Split leakage (found 2026-12-30):** all 60 val crops come from 25 posters that also appear in train (leak fraction 100%; train has 29 posters, val 25). The existing val-60 is an in-poster sanity check, not a generalization benchmark. A local grouped-by-poster split (`data/stage2_grouped/`, 241 train / 59 val crops from 23 / 6 posters, 0 overlap) can be built with `group_eval split`; it must be retrained on Colab before its metrics are meaningful.
+- `benchmarks/ocr_text_v1.json`: oracle-box OCR text benchmark, 16 val crops / 75 text boxes (all rare-class val crops; 1 mislabeled packaging-as-badge box skipped).
 - `data/stage2/prelabels/`: **1,194 draft boxes v3** for 300 crops — product_name 298, normal_price 271, promo_price 330, unit_label 110, discount_badge 57, promo_badge 107, bundle_badge 21, product_image 0 (manual).
 - `data/stage2/prelabels_model/`, `data/stage2/prelabels_hybrid/`, `data/stage2/prelabels_final/`: model-draft, hybrid, and final-model drafts for all 300 crops.
 
@@ -232,6 +267,8 @@ v3 has 19 regression tests in `tests/test_layout_prelabel.py`. Most remaining ex
 - [x] Retrain final Stage-2 on the full 300-crop dataset (240 train / 60 val): v0.3.0 weights score 92.5% / 70.2% on refined val-60 (90.1% / 68.6% on old labels); v0.4.0 retrain (88.3% / 66.5%) regressed on `unit_label`, so v0.4.1 keeps the v0.3.0 weights.
 - [ ] Enrich dataset with more Alfamart posters (currently only 1 source poster).
 - [ ] Measure per-class mAP@0.5 and end-to-end product–price pairing F1.
+- [x] Add grouped-by-poster split/leakage tooling and OCR text benchmark v1 (oracle boxes, 75 boxes).
+- [ ] Retrain Stage-2 on the poster-grouped split (Colab) and report grouped per-class metrics + OCR text baseline.
 - [ ] Compare against flat 1-stage detector and plain OCR + proximity baseline.
 - [x] Release annotated Stage-2 dataset through GitHub Releases (v0.2.0).
 
