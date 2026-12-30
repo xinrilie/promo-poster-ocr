@@ -74,6 +74,30 @@ def test_run_ocr_on_elements_crops_boxes_and_records_text():
     assert calls == [(6, 5), (4, 4)]
 
 
+def test_run_ocr_on_elements_uses_class_aware_adapter_text_for():
+    elements = [
+        {"id": "c:0", "crop": "c", "class_name": "product_name", "box": [0, 0, 4, 4], "text": "GT"},
+        {"id": "c:1", "crop": "c", "class_name": "promo_price", "box": [0, 0, 4, 4], "text": "Rp 1.000"},
+    ]
+    image = np.zeros((10, 10, 3), dtype=np.uint8)
+
+    class _Adapter:
+        def __init__(self):
+            self.calls = []
+
+        def text_for(self, crop, class_name=None):
+            self.calls.append(class_name)
+            return f"text-{class_name}"
+
+        def __call__(self, crop):
+            raise AssertionError("__call__ seharusnya tidak dipakai kalau text_for ada")
+
+    adapter = _Adapter()
+    pred = ocr_bench.run_ocr_on_elements(elements, load_image=lambda crop: image, ocr_text=adapter)
+    assert adapter.calls == ["product_name", "promo_price"]
+    assert [p["text"] for p in pred] == ["text-product_name", "text-promo_price"]
+
+
 def test_ocr_bench_cli_score_writes_result(tmp_path, capsys):
     gt_path = tmp_path / "gt.json"
     pred_path = tmp_path / "pred.json"

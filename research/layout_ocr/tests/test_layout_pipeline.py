@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from research.layout_ocr.pipeline import Detection, UltralyticsDetector, analyze_poster, parse_rupiah
+from research.layout_ocr.pipeline import Detection, RapidOCRText, UltralyticsDetector, analyze_poster, parse_rupiah
 
 
 def test_analyze_poster_crops_cards_and_ocr_text_elements():
@@ -103,10 +103,152 @@ def test_analyze_poster_respects_confidence_thresholds_and_skips_unknown_classes
         ("HEMAT 30%", None),
         ("Rp/pck", None),
         ("", None),
+        ("Rp 26 .500", 26500),
+        ("RP21.9 006", 21900),
+        ("Rp15.0002", 15000),
+        ("Rp 1O.000", 10000),
+        ("Rp l5.000", 15000),
+        ("Rp S.000", 5000),
     ],
 )
 def test_parse_rupiah(text, expected):
     assert parse_rupiah(text) == expected
+
+
+class _FakeOcrOutput:
+    def __init__(self, txts):
+        self.txts = txts
+
+
+class _FakeOcrEngine:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def __call__(self, image, **kwargs):
+        self.calls.append(dict(kwargs))
+        return _FakeOcrOutput(self.responses.pop(0))
+
+
+def test_rapidocr_text_uses_rec_only_for_price_classes():
+    crop = np.zeros((20, 60, 3), dtype=np.uint8)
+    for class_name, text in (
+        ("promo_price", "26.500"),
+        ("normal_price", "45.000"),
+    ):
+        ocr = RapidOCRText()
+        engine = _FakeOcrEngine([[text]])
+        ocr._engine = engine
+        assert ocr.text_for(crop, class_name) == text
+        assert engine.calls == [{"use_det": False, "use_cls": False, "use_rec": True}]
+
+
+def test_rapidocr_text_badges_expand_single_token_rec_to_multiline_full_layout():
+    crop = np.zeros((20, 60, 3), dtype=np.uint8)
+    ocr = RapidOCRText()
+    engine = _FakeOcrEngine([["GRATI"], ["BELI 2", "GRATIS 1", "SIDOMUNCUL"]])
+    ocr._engine = engine
+    assert ocr.text_for(crop, "bundle_badge") == "BELI 2 GRATIS 1 SIDOMUNCUL"
+    assert [call["use_det"] for call in engine.calls] == [False, True]
+
+    ocr2 = RapidOCRText()
+    engine2 = _FakeOcrEngine([["2 Pcs"]])
+    ocr2._engine = engine2
+    assert ocr2.text_for(crop, "bundle_badge") == "2 Pcs"
+    assert engine2.calls == [{"use_det": False, "use_cls": False, "use_rec": True}]
+
+    ocr3 = RapidOCRText()
+    engine3 = _FakeOcrEngine([["TEBUS"], ["TEBUS"]])
+    ocr3._engine = engine3
+    assert ocr3.text_for(crop, "promo_badge") == "TEBUS"
+    assert [call["use_det"] for call in engine3.calls] == [False, True]
+
+
+def test_rapidocr_text_uses_full_pipeline_for_multiline_and_badges():
+    crop = np.zeros((20, 60, 3), dtype=np.uint8)
+    for class_name in ("product_name", "unit_label", "discount_badge"):
+        ocr = RapidOCRText()
+        engine = _FakeOcrEngine([["TRESEMME", "Shampoo"]])
+        ocr._engine = engine
+        assert ocr.text_for(crop, class_name) == "TRESEMME Shampoo"
+        assert engine.calls == [{"use_det": True, "use_cls": True, "use_rec": True}]
+
+
+def test_rapidocr_text_falls_back_between_rec_only_and_full():
+    crop = np.zeros((20, 60, 3), dtype=np.uint8)
+    ocr = RapidOCRText()
+    engine = _FakeOcrEngine([[], ["Rp 10.000"]])
+    ocr._engine = engine
+    assert ocr.text_for(crop, "promo_price") == "Rp 10.000"
+    assert [call["use_det"] for call in engine.calls] == [False, True]
+
+    ocr2 = RapidOCRText()
+    engine2 = _FakeOcrEngine([[], ["AQUA"]])
+    ocr2._engine = engine2
+    assert ocr2.text_for(crop, "product_name") == "AQUA"
+    assert [call["use_det"] for call in engine2.calls] == [True, False]
+
+
+def test_rapidocr_text_default_call_uses_full_pipeline():
+    crop = np.zeros((20, 60, 3), dtype=np.uint8)
+    ocr = RapidOCRText()
+    engine = _FakeOcrEngine([["TEBUS"]])
+    ocr._engine = engine
+    assert ocr(crop) == "TEBUS"
+    assert engine.calls == [{"use_det": True, "use_cls": True, "use_rec": True}]
+
+
+def test_rapidocr_text_orders_fragments_top_to_bottom_then_left_to_right():
+    crop = np.zeros((20, 60, 3), dtype=np.uint8)
+
+    class _BoxedOutput:
+        txts = ["20%", "MEMBER", "HEMAT", "RIGHT", "LEFT"]
+        boxes = [
+            [[10, 10], [40, 10], [40, 18], [10, 18]],
+            [[5, 0], [30, 0], [30, 8], [5, 8]],
+            [[8, 5], [35, 5], [35, 13], [8, 13]],
+            [[30, 20], [55, 20], [55, 28], [30, 28]],
+            [[0, 20], [25, 20], [25, 28], [0, 28]],
+        ]
+
+    class _BoxedEngine:
+        def __call__(self, image, **kwargs):
+            return _BoxedOutput()
+
+    ocr = RapidOCRText()
+    ocr._engine = _BoxedEngine()
+    assert ocr.text_for(crop, "discount_badge") == "MEMBER HEMAT 20% LEFT RIGHT"
+
+
+def test_analyze_poster_passes_element_class_to_class_aware_ocr():
+    image = np.zeros((60, 100, 3), dtype=np.uint8)
+
+    class _ClassAwareOcr:
+        def __init__(self):
+            self.calls = []
+
+        def text_for(self, crop, class_name=None):
+            self.calls.append(class_name)
+            return {"product_name": "AQUA", "promo_price": "Rp 5.000"}.get(class_name, "")
+
+        def __call__(self, crop):
+            raise AssertionError("__call__ seharusnya tidak dipakai kalau text_for ada")
+
+    ocr = _ClassAwareOcr()
+
+    def stage1_detect(_img):
+        return [Detection("product_card", (0, 0, 100, 60), 0.9)]
+
+    def stage2_detect(_crop):
+        return [
+            Detection("product_name", (0, 0, 50, 20), 0.9),
+            Detection("promo_price", (0, 30, 50, 50), 0.9),
+        ]
+
+    result = analyze_poster(image, stage1_detect, stage2_detect, ocr)
+    assert ocr.calls == ["product_name", "promo_price"]
+    assert result["cards"][0]["fields"]["product_name"] == ["AQUA"]
+    assert result["cards"][0]["fields"]["promo_price"] == ["Rp 5.000"]
 
 
 def test_ultralytics_detector_validates_stage_before_loading_weights():

@@ -27,18 +27,60 @@ class Detection:
 Detector = Callable[[np.ndarray], Sequence[Detection]]
 OcrFunc = Callable[[np.ndarray], str]
 
-_RUPIAH_RE = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+)(?!\d)(?!\s*%)")
+_PRICE_TOKEN_RE = re.compile(r"[0-9OolIS|][0-9OolIS|.,]*")
+_NUMBER_RE = re.compile(r"\d[\d.,]*\d|\d")
+_DIGIT_FIXES = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|": "1", "S": "5"})
+_SPACE_IN_NUMBER_RE = re.compile(r"(?<=[\d.,])\s+(?=[\d.,])")
+_PERCENT_AFTER_RE = re.compile(r"\s*%")
+
+
+def _normalize_price_text(text: str) -> str:
+    def fix_token(match: re.Match[str]) -> str:
+        token = match.group(0)
+        if not any(ch.isdigit() for ch in token):
+            return token
+        return token.translate(_DIGIT_FIXES)
+
+    fixed = _PRICE_TOKEN_RE.sub(fix_token, str(text))
+    return _SPACE_IN_NUMBER_RE.sub("", fixed)
+
+
+def _parse_amount(token: str) -> int | None:
+    token = token.strip(".,")
+    if not token:
+        return None
+    if "," in token:
+        token = token.split(",", 1)[0]
+    parts = []
+    for index, part in enumerate(token.split(".")):
+        digits = "".join(ch for ch in part if ch.isdigit())
+        if not digits:
+            continue
+        if index > 0 and len(digits) > 3:
+            digits = digits[:3]
+        parts.append(digits)
+    if not parts:
+        return None
+    return int("".join(parts))
 
 
 def parse_rupiah(text: str | None) -> int | None:
-    """Parse the first Indonesian rupiah-like amount, ignoring percentages."""
+    """Parse the first Indonesian rupiah-like amount, ignoring percentages.
+
+    Tolerates OCR noise: split separators ("Rp 26 .500"), stray spaces inside a
+    number, common character confusions (O/l/S), and an extra trailing digit in
+    a thousands group.
+    """
     if not text:
         return None
-    match = _RUPIAH_RE.search(str(text))
-    if not match:
-        return None
-    digits = match.group(1).replace(".", "")
-    return int(digits) if digits else None
+    normalized = _normalize_price_text(text)
+    for match in _NUMBER_RE.finditer(normalized):
+        if _PERCENT_AFTER_RE.match(normalized, match.end()):
+            continue
+        amount = _parse_amount(match.group(0))
+        if amount is not None:
+            return amount
+    return None
 
 
 def _analyze_card(
@@ -67,7 +109,12 @@ def _analyze_card(
         text = None
         if detection.class_name in schema.OCR_CLASSES:
             ex1, ey1, ex2, ey2 = element_box
-            text = str(ocr_text(crop[ey1:ey2, ex1:ex2]) or "").strip()
+            clip = crop[ey1:ey2, ex1:ex2]
+            text_for = getattr(ocr_text, "text_for", None)
+            if callable(text_for):
+                text = str(text_for(clip, detection.class_name) or "").strip()
+            else:
+                text = str(ocr_text(clip) or "").strip()
             if text:
                 fields[detection.class_name].append(text)
         elements.append({
@@ -189,6 +236,11 @@ class UltralyticsDetector:
 class RapidOCRText:
     """Lazy RapidOCR adapter that joins recognized text fragments in one crop."""
 
+    PRICE_CLASSES = frozenset({"normal_price", "promo_price"})
+    MULTILINE_CLASSES = frozenset({"product_name", "unit_label", "discount_badge"})
+    MULTILINE_BADGE_CLASSES = frozenset({"promo_badge", "bundle_badge"})
+    _TOKEN_RE = re.compile(r"[A-Za-z]+|\d+")
+
     def __init__(self) -> None:
         self._engine = None
 
@@ -199,17 +251,59 @@ class RapidOCRText:
             self._engine = RapidOCR()
         return self._engine
 
-    def __call__(self, crop: np.ndarray) -> str:
+    @staticmethod
+    def _to_image(crop):
         from PIL import Image
 
-        engine = self._load()
         if isinstance(crop, np.ndarray):
             if crop.ndim == 3 and crop.shape[2] == 3:
-                image = Image.fromarray(crop[:, :, ::-1])
-            else:
-                image = Image.fromarray(crop)
+                return Image.fromarray(crop[:, :, ::-1])
+            return Image.fromarray(crop)
+        return crop
+
+    def _run(self, image, *, rec_only: bool) -> str:
+        engine = self._load()
+        if rec_only:
+            result = engine(image, use_det=False, use_cls=False, use_rec=True)
         else:
-            image = crop
-        result = engine(image)
+            result = engine(image, use_det=True, use_cls=True, use_rec=True)
         texts = getattr(result, "txts", None) or []
-        return " ".join(str(text).strip() for text in texts if str(text or "").strip())
+        boxes = getattr(result, "boxes", None)
+        fragments = [
+            (str(text).strip(), index)
+            for index, text in enumerate(texts)
+            if str(text or "").strip()
+        ]
+        if boxes is not None and len(boxes) == len(texts):
+            ordered = []
+            for text, index in fragments:
+                points = np.asarray(boxes[index], dtype=float)
+                top_y = float(points[:, 1].min())
+                left_x = float(points[:, 0].min())
+                ordered.append((round(top_y, 1), round(left_x, 1), text))
+            ordered.sort(key=lambda item: (item[0], item[1]))
+            return " ".join(item[2] for item in ordered)
+        return " ".join(text for text, _ in fragments)
+
+    @classmethod
+    def _token_count(cls, text: str) -> int:
+        return len(cls._TOKEN_RE.findall(text))
+
+    def text_for(self, crop, class_name: str | None = None) -> str:
+        image = self._to_image(crop)
+        if class_name in self.MULTILINE_BADGE_CLASSES:
+            rec_text = self._run(image, rec_only=True)
+            if self._token_count(rec_text) >= 2:
+                return rec_text
+            full_text = self._run(image, rec_only=False)
+            if self._token_count(full_text) > self._token_count(rec_text):
+                return full_text
+            return rec_text or full_text
+        rec_first = class_name in self.PRICE_CLASSES
+        text = self._run(image, rec_only=rec_first)
+        if text:
+            return text
+        return self._run(image, rec_only=not rec_first)
+
+    def __call__(self, crop) -> str:
+        return self._run(self._to_image(crop), rec_only=False)

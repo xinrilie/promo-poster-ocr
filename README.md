@@ -71,8 +71,8 @@ Training: upload the dataset from `prepare_dataset split` to Google Drive and ru
 | Stage 1 labels | 568 `product_card` boxes, split 23 train / 6 val |
 | Stage 2 annotation set | 300 card crops (all annotated, 1,429 boxes) |
 | Stage 2 prelabel v3 | 1,194 draft boxes across 300 crops |
-| Tests | 80 layout + pipeline tests |
-| OCR text benchmark | 16 val crops / 75 oracle boxes (baseline 40.0% match) |
+| Tests | 94 layout + pipeline tests |
+| OCR text benchmark | 16 val crops / 75 oracle boxes (85.3% match after OCR fixes; baseline 40.0%) |
 
 Latest release: **[v0.4.1](https://github.com/xinrilie/promo-poster-ocr/releases/tag/v0.4.1)** — refined 300-crop dataset (21 Stage-2 label files fixed) + Stage-2 weights from v0.3.0 (best aggregate on refined val-60: 92.5% mAP@0.5, 70.2% mAP@50-95).
 
@@ -92,7 +92,7 @@ Data, weights, and runs are gitignored. See the workflow to regenerate them loca
 - Stage-2 labels received a v0.4.0 audit (21 files refined); newly added posters still need manual review.
 - `unit_label` is rare (23 boxes, only 2 in val-60): v0.4.0 retrains lost it, so v0.4.1 keeps the v0.3.0 weights. Needs more examples and a stratified split.
 - **Stage-2 split leaks posters**: all 60 val crops come from 25 posters that also appear in train. The reported 92.5% mAP@0.5 / 70.2% mAP@50-95 is an in-poster sanity check, not generalization. Use `group_eval` to build a poster-grouped split and retrain before quoting honest metrics.
-- **OCR text accuracy is weak on tight boxes**: oracle-box benchmark baseline is 40.0% (30/75), driven by prices (normal 7.7%, promo 31.3%) and badges; full RapidOCR detection on tightly cropped boxes often returns empty and split prices are misparsed. See `research/layout_ocr/benchmarks/`.
+- **OCR text on tight boxes needed class-aware handling**: initial oracle-box benchmark was 40.0% (30/75) because full RapidOCR detection returns empty on tight boxes and split prices were misparsed. After rec-only price OCR, full-layout multiline OCR, smart badge fallback, positional fragment ordering, and a noise-tolerant `parse_rupiah`, it reaches **85.3% (64/75)** (prices 92–100%, product_name 93.8%; weak spot remains tiny multi-line badges at 50–70%). See `research/layout_ocr/benchmarks/`.
 - `product_image` is manual (no prelabel heuristic).
 - Badge ambiguity: phrases like "2 Lebih Hemat" can appear as either promo or bundle badge depending on card context.
 

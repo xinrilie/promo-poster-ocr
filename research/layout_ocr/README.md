@@ -196,20 +196,26 @@ python -X utf8 -m research.layout_ocr.ocr_bench score --gt research\layout_ocr\b
 
 Aturan skor: harga cocok jika nilai integer hasil `parse_rupiah` sama; `product_name` cocok jika similaritas teks ternormalisasi >= 0.85 atau token F1 >= 0.8; badge/unit_label cocok jika teks ternormalisasi sama persis. Output berisi akurasi per kelas, rata-rata similaritas karakter, token F1, parse rate harga, dan daftar mismatch.
 
-Baseline v1 (2026-12-30, RapidOCR `PP-OCRv6_det_small` + `PP-OCRv6_rec_small`, oracle box tanpa padding): **30/75 cocok (40.0%)**, rata-rata similaritas karakter 0.639.
+Baseline v1 (2026-12-30, RapidOCR `PP-OCRv6_det_small` + `PP-OCRv6_rec_small`, oracle box tanpa padding): **30/75 cocok (40.0%)** dengan scorer awal. Setelah perbaikan pipeline (lihat di bawah): **64/75 cocok (85.3%)**, rata-rata similaritas karakter 0.924, token F1 0.881. Prediksi baseline lama jika di-rescore dengan normalisasi token baru = 33/75 (44.0%).
 
 | Kelas | Box | Cocok | Akurasi | Char sim | Token F1 | Catatan |
 | --- | --- | --- | --- | --- | --- | --- |
-| product_name | 16 | 14 | 87.5% | 0.954 | 0.893 | relatif sehat |
+| product_name | 16 | 15 | 93.8% | 0.962 | 0.909 | 1 nama blur |
 | unit_label | 2 | 2 | 100.0% | 1.000 | 1.000 | sampel sangat sedikit |
-| discount_badge | 10 | 5 | 50.0% | 0.840 | 0.847 | kata terpotong / urutan terbalik |
-| promo_price | 16 | 5 | 31.3% | 0.699 | 0.565 | parse rate 62.5%; titik terbaca jadi spasi (`Rp 26 .500` → 26) |
-| promo_badge | 10 | 2 | 20.0% | 0.538 | 0.480 | `TEBUS`/`Harga Spesial` sering kosong |
-| bundle_badge | 8 | 1 | 12.5% | 0.470 | 0.299 | `2 Pcs`/`Harga/pck` kosong, `2 Lebih Hemat` terpotong |
-| normal_price | 13 | 1 | 7.7% | 0.149 | 0.128 | parse rate 15.4%; banyak box harga coret/strikethrough kosong |
-| **Total** | **75** | **30** | **40.0%** | **0.639** | **0.569** | |
+| discount_badge | 10 | 7 | 70.0% | 0.926 | 0.927 | badge kecil multi-baris masih terpotong |
+| promo_price | 16 | 16 | 100.0% | 0.869 | 0.835 | parse rate 100% |
+| promo_badge | 10 | 8 | 80.0% | 0.991 | 0.900 | `MEMBER HEMA` terpotong di tepi box |
+| bundle_badge | 8 | 4 | 50.0% | 0.806 | 0.742 | badge sangat kecil / teks terpotong |
+| normal_price | 13 | 12 | 92.3% | 0.950 | 0.921 | 1 harga coret salah baca (19.900 → 19.000) |
+| **Total** | **75** | **64** | **85.3%** | **0.924** | **0.881** | |
 
-Temuan utama: menjalankan full RapidOCR (deteksi + rec) pada crop box yang ketat membuat ~20 box text-bearing tidak terbaca sama sekali (warning `text detection result is empty`), dan `parse_rupiah` mengambil angka pertama dari angka yang terpecah spasi. Ini baseline jujur yang wajar dibandingkan setelah padding/upscale/rec-only di step berikutnya.
+Perbaikan yang diukur (2026-12-30):
+- `RapidOCRText` sadar kelas: harga dicoba rec-only dulu (detektor penuh sering kosong di box ketat), `product_name`/`unit_label`/`discount_badge` pakai deteksi penuh, badge `promo_badge`/`bundle_badge` rec-only lalu fallback ke full layout jika hanya 1 token; ada fallback silang rec-only ↔ full.
+- Fragmen teks diurutkan posisi (atas→bawah, kiri→kanan) memakai kotak RapidOCR.
+- `parse_rupiah` tahan noise OCR: spasi di dalam angka (`Rp 26 .500`), salah baca O/l/S/I sebagai digit, dan digit ekstra di grup ribuan (`Rp 21.9 006` → 21900).
+- Scorer memecah batas huruf–angka (`2Pcs` = `2 Pcs`, `EXTRA35%` = `EXTRA 35%`).
+
+Sisa error: badge multi-baris kecil (`2 Lebih Hemat`, `BELI 2 GRATIS 1`), teks badge terpotong di tepi box ground truth, dan harga coret tipis. Padding/upscale bisa membantu sebagian box tapi juga menarik teks tetangga (uji awal: pad 0.08 tidak konsisten), jadi belum dijadikan default.
 
 ## Dataset status
 

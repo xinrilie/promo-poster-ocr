@@ -25,16 +25,19 @@ Images live under `research/layout_ocr/data/stage2/images/val` (gitignored; fetc
 
 ## Baseline v1 (2026-12-30)
 
-RapidOCR `PP-OCRv6_det_small` + `PP-OCRv6_rec_small` on the oracle boxes, no padding/upscale: **30/75 matched (40.0%)**, mean char similarity 0.639, mean token F1 0.569.
+RapidOCR `PP-OCRv6_det_small` + `PP-OCRv6_rec_small` on the oracle boxes, no padding/upscale.
+
+- Initial baseline (full detection+rec on every box): **30/75 matched (40.0%)**, mean char similarity 0.639, mean token F1 0.569.
+- Current pipeline (`RapidOCRText` class-aware mode: rec-only first for prices, full layout for multiline classes, smart badge fallback, positional fragment ordering; robust `parse_rupiah`): **64/75 matched (85.3%)**, mean char similarity 0.924, mean token F1 0.881. Old baseline predictions rescored with the updated alpha/digit token normalization: 33/75 (44.0%).
 
 | Class | Boxes | Matched | Accuracy | Char sim | Token F1 |
 | --- | --- | --- | --- | --- | --- |
-| product_name | 16 | 14 | 87.5% | 0.954 | 0.893 |
+| product_name | 16 | 15 | 93.8% | 0.962 | 0.909 |
 | unit_label | 2 | 2 | 100.0% | 1.000 | 1.000 |
-| discount_badge | 10 | 5 | 50.0% | 0.840 | 0.847 |
-| promo_price | 16 | 5 | 31.3% | 0.699 | 0.565 |
-| promo_badge | 10 | 2 | 20.0% | 0.538 | 0.480 |
-| bundle_badge | 8 | 1 | 12.5% | 0.470 | 0.299 |
-| normal_price | 13 | 1 | 7.7% | 0.149 | 0.128 |
+| discount_badge | 10 | 7 | 70.0% | 0.926 | 0.927 |
+| promo_price | 16 | 16 | 100.0% | 0.869 | 0.835 |
+| promo_badge | 10 | 8 | 80.0% | 0.991 | 0.900 |
+| bundle_badge | 8 | 4 | 50.0% | 0.806 | 0.742 |
+| normal_price | 13 | 12 | 92.3% | 0.950 | 0.921 |
 
-Main failure modes: full RapidOCR detector returns empty on many tight boxes (especially strikethrough normal prices), tight price crops split thousands separators (`Rp 26 .500` → `parse_rupiah` reads 26), and cropped badge edges lose tokens.
+Remaining misses are mostly small multi-line badges (`2 Lebih Hemat`, `BELI 2 GRATIS 1`), badge text cut by the GT box edge (`MEMBER HEMA`), one strikethrough price misread (19.900 → 19.000) and one blurry product name.

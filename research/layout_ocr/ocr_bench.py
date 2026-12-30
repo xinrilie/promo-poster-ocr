@@ -17,7 +17,7 @@ PRICE_CLASSES = frozenset({"normal_price", "promo_price"})
 NAME_CLASSES = frozenset({"product_name"})
 NAME_MATCH_THRESHOLD = 0.85
 NAME_TOKEN_F1_THRESHOLD = 0.8
-_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_TOKEN_RE = re.compile(r"[a-z]+|[0-9]+")
 
 
 def normalize_ocr_text(text: Any) -> str:
@@ -225,7 +225,11 @@ def run_ocr_on_elements(
         right = min(max(0, int(round(x2 + pad_x))), width)
         bottom = min(max(0, int(round(y2 + pad_y))), height)
         crop = image[top:bottom, left:right]
-        text = str(ocr_text(crop) or "").strip()
+        text_for = getattr(ocr_text, "text_for", None)
+        if callable(text_for):
+            text = str(text_for(crop, element.get("class_name")) or "").strip()
+        else:
+            text = str(ocr_text(crop) or "").strip()
         predictions.append({
             "id": element.get("id"),
             "crop": crop_name,
