@@ -71,7 +71,7 @@ Training: upload the dataset from `prepare_dataset split` to Google Drive and ru
 | Stage 1 labels | 568 `product_card` boxes, split 23 train / 6 val |
 | Stage 2 annotation set | 300 card crops (all annotated, 1,429 boxes) |
 | Stage 2 prelabel v3 | 1,194 draft boxes across 300 crops |
-| Tests | 94 layout + pipeline tests |
+| Tests | 100 layout + pipeline tests |
 | OCR text benchmark | 16 val crops / 75 oracle boxes (85.3% match after OCR fixes; baseline 40.0%) |
 
 Latest release: **[v0.4.1](https://github.com/xinrilie/promo-poster-ocr/releases/tag/v0.4.1)** — refined 300-crop dataset (21 Stage-2 label files fixed) + Stage-2 weights from v0.3.0 (best aggregate on refined val-60: 92.5% mAP@0.5, 70.2% mAP@50-95).

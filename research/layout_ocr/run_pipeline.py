@@ -29,7 +29,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True, help="Path JSON keluaran")
     parser.add_argument("--min-card-confidence", type=float, default=0.25)
     parser.add_argument("--min-element-confidence", type=float, default=0.25)
-    parser.add_argument("--imgsz", type=int, default=1280)
+    parser.add_argument("--stage1-imgsz", type=int, default=1024, help="Ukuran input Stage-1 (poster penuh)")
+    parser.add_argument("--stage2-imgsz", type=int, default=640, help="Ukuran input Stage-2 (crop kartu)")
     parser.add_argument("--device", default=None)
     args = parser.parse_args(argv)
 
@@ -47,10 +48,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     stage1 = pipeline.UltralyticsDetector(
-        args.stage1_weights, "stage1", imgsz=args.imgsz, device=args.device
+        args.stage1_weights,
+        "stage1",
+        imgsz=args.stage1_imgsz,
+        conf=args.min_card_confidence,
+        device=args.device,
     )
     stage2 = pipeline.UltralyticsDetector(
-        args.stage2_weights, "stage2", imgsz=args.imgsz, device=args.device
+        args.stage2_weights,
+        "stage2",
+        imgsz=args.stage2_imgsz,
+        conf=args.min_element_confidence,
+        device=args.device,
     )
     ocr = pipeline.RapidOCRText()
 

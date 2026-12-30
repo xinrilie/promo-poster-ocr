@@ -1,7 +1,7 @@
 # Layout OCR — Hierarchical 2-Stage YOLO11n + RapidOCR
 
 ![Status](https://img.shields.io/badge/status-research%20in%20progress-yellow)
-![Tests](https://img.shields.io/badge/tests-70%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-100%20passing-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
 Research pipeline for extracting product–price pairs from dense retail promo posters (Alfamart, Alfamidi, Indomaret). A 2-stage detector separates card layout and semantic element roles before OCR, so promo prices are not confused with product names, normal prices, badges, or unit labels.
@@ -66,8 +66,9 @@ Design rationale: [docs/architecture.md](docs/architecture.md). Model comparison
 | `prepare_dataset.py` | CLI: `pool` / `import-labels` / `subset` / `split` |
 | `run_pipeline.py` | CLI: poster → JSON analysis + pairs |
 | `colab/train_yolo11n.ipynb` | Google Colab T4 training notebook |
+| `colab/colab_full_run.py` | One-shot Colab runner: release download → grouped split → Stage-2 train + eval → OCR benchmark → Drive |
 | `docs/` | Architecture and model-selection notes |
-| `tests/` | 70 tests covering schema, dataset, prelabel, annotate, pipeline, evaluate, training, release |
+| `tests/` | 100 tests covering schema, dataset, prelabel, annotate, pipeline, evaluate, training, release, OCR benchmark, grouped eval, Colab runner |
 
 ## Requirements
 
@@ -216,6 +217,20 @@ Perbaikan yang diukur (2026-12-30):
 - Scorer memecah batas huruf–angka (`2Pcs` = `2 Pcs`, `EXTRA35%` = `EXTRA 35%`).
 
 Sisa error: badge multi-baris kecil (`2 Lebih Hemat`, `BELI 2 GRATIS 1`), teks badge terpotong di tepi box ground truth, dan harga coret tipis. Padding/upscale bisa membantu sebagian box tapi juga menarik teks tetangga (uji awal: pad 0.08 tidak konsisten), jadi belum dijadikan default.
+
+### 9. Colab sekali jalan (laptop tetap ringan)
+
+Jalankan satu cell di Google Colab (T4), bukan di laptop:
+
+```python
+!git clone https://github.com/xinrilie/promo-poster-ocr.git
+%cd promo-poster-ocr
+!python research/layout_ocr/colab/colab_full_run.py --epochs 80 --imgsz 640 --batch 16
+```
+
+Script ini otomatis: mount Google Drive, install dependency jika belum ada, download + verifikasi SHA-256 dataset & weights release `v0.4.1`, cek kebocoran split, recreate grouped split (`val_ratio=0.2`, `seed=42`), evaluasi Stage-2 rilis pada grouped val, train Stage-2 di grouped split, evaluasi model baru, lalu jalankan OCR text benchmark. Semua artefak kecil (reports, metrics, `stage2_grouped_best.pt`, skor OCR, `colab_summary.json`) disimpan di `/content/drive/MyDrive/promo_poster_ocr_colab`; checkpoint training ada di subfolder `runs/`.
+
+Opsi: `--export-onnx`, `--skip-ocr`, `--out-dir`, `--work-dir`, `--seed`, `--val-ratio`. Di laptop cukup edit kode + `pytest`; jangan jalankan training/evaluasi YOLO atau sweep OCR lokal.
 
 ## Dataset status
 
