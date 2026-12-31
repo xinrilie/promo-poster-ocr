@@ -1,0 +1,1170 @@
+{
+  "annotator": "ocr-pipeline-stage2",
+  "crop_count": 16,
+  "predictions": [
+    {
+      "crop": "0b3b5747e27eaf77__card_04",
+      "class_name": "product_image",
+      "box": [
+        52,
+        2,
+        106,
+        101
+      ],
+      "text": "",
+      "confidence": 0.4074
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_04",
+      "class_name": "bundle_badge",
+      "box": [
+        75,
+        2,
+        134,
+        32
+      ],
+      "text": "2Lobin",
+      "confidence": 0.5575
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_04",
+      "class_name": "product_name",
+      "box": [
+        4,
+        3,
+        72,
+        28
+      ],
+      "text": "ICHITAN Thai Milk TealCoffeel Green Tea 310ml bu",
+      "confidence": 0.8921
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_04",
+      "class_name": "normal_price",
+      "box": [
+        3,
+        83,
+        90,
+        110
+      ],
+      "text": "Rp 15.000r2e",
+      "confidence": 0.3722
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_05",
+      "class_name": "product_name",
+      "box": [
+        6,
+        2,
+        75,
+        26
+      ],
+      "text": "AQUA Air Mineral 24xG00ml komasan karton",
+      "confidence": 0.8922
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_05",
+      "class_name": "product_image",
+      "box": [
+        28,
+        26,
+        143,
+        85
+      ],
+      "text": "",
+      "confidence": 0.8809
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_05",
+      "class_name": "discount_badge",
+      "box": [
+        5,
+        81,
+        39,
+        92
+      ],
+      "text": "Diskon",
+      "confidence": 0.7766
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_05",
+      "class_name": "promo_price",
+      "box": [
+        6,
+        92,
+        89,
+        110
+      ],
+      "text": "Rp20.000",
+      "confidence": 0.7717
+    },
+    {
+      "crop": "1689fabccd5f1036__card_29",
+      "class_name": "product_image",
+      "box": [
+        19,
+        18,
+        191,
+        109
+      ],
+      "text": "",
+      "confidence": 0.8004
+    },
+    {
+      "crop": "1689fabccd5f1036__card_29",
+      "class_name": "bundle_badge",
+      "box": [
+        73,
+        113,
+        197,
+        173
+      ],
+      "text": "GRATL 1",
+      "confidence": 0.6546
+    },
+    {
+      "crop": "1689fabccd5f1036__card_29",
+      "class_name": "product_name",
+      "box": [
+        63,
+        173,
+        198,
+        206
+      ],
+      "text": "FAVOUR Tisu Wajah 2ply 60's",
+      "confidence": 0.8477
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "product_image",
+      "box": [
+        148,
+        6,
+        232,
+        248
+      ],
+      "text": "",
+      "confidence": 0.7349
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "product_name",
+      "box": [
+        2,
+        8,
+        209,
+        126
+      ],
+      "text": "TRESEMME Shampoo 170ml TRESemm All Var.",
+      "confidence": 0.8062
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "unit_label",
+      "box": [
+        0,
+        66,
+        93,
+        123
+      ],
+      "text": "170ml All Var.",
+      "confidence": 0.3224
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "product_image",
+      "box": [
+        61,
+        81,
+        231,
+        232
+      ],
+      "text": "",
+      "confidence": 0.4472
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "bundle_badge",
+      "box": [
+        65,
+        127,
+        130,
+        202
+      ],
+      "text": "TRESemmé SHOOTH",
+      "confidence": 0.5244
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "normal_price",
+      "box": [
+        0,
+        203,
+        90,
+        230
+      ],
+      "text": "45.000",
+      "confidence": 0.7152
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "promo_price",
+      "box": [
+        0,
+        222,
+        238,
+        307
+      ],
+      "text": "R31.900",
+      "confidence": 0.8586
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "unit_label",
+      "box": [
+        7,
+        295,
+        202,
+        354
+      ],
+      "text": "Var. Keratin Smth Mask 30g gRP 6.900",
+      "confidence": 0.2807
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "promo_price",
+      "box": [
+        115,
+        319,
+        203,
+        351
+      ],
+      "text": "RP6.900",
+      "confidence": 0.7484
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "promo_price",
+      "box": [
+        7,
+        321,
+        117,
+        356
+      ],
+      "text": "Mask 30g",
+      "confidence": 0.5543
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_13",
+      "class_name": "product_image",
+      "box": [
+        124,
+        6,
+        237,
+        249
+      ],
+      "text": "",
+      "confidence": 0.6281
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_13",
+      "class_name": "product_name",
+      "box": [
+        2,
+        7,
+        144,
+        104
+      ],
+      "text": "DOWNY 550ml All Var.",
+      "confidence": 0.81
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_13",
+      "class_name": "normal_price",
+      "box": [
+        5,
+        223,
+        106,
+        247
+      ],
+      "text": "26.900",
+      "confidence": 0.7703
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_13",
+      "class_name": "promo_price",
+      "box": [
+        3,
+        245,
+        238,
+        317
+      ],
+      "text": "RP21.900",
+      "confidence": 0.8766
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "product_name",
+      "box": [
+        7,
+        14,
+        274,
+        81
+      ],
+      "text": "INDOMARET Air Mineral cup 48x240/220ml (Karton)",
+      "confidence": 0.8577
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "promo_badge",
+      "box": [
+        364,
+        33,
+        448,
+        91
+      ],
+      "text": "MEMBER HEMAT",
+      "confidence": 0.5431
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "discount_badge",
+      "box": [
+        325,
+        34,
+        458,
+        163
+      ],
+      "text": "MEMBER HEMAT 20%",
+      "confidence": 0.8762
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "product_image",
+      "box": [
+        33,
+        98,
+        313,
+        340
+      ],
+      "text": "",
+      "confidence": 0.7529
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "product_image",
+      "box": [
+        309,
+        164,
+        429,
+        317
+      ],
+      "text": "",
+      "confidence": 0.391
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "promo_badge",
+      "box": [
+        297,
+        328,
+        470,
+        350
+      ],
+      "text": "Karton Harga Spesial",
+      "confidence": 0.5659
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "normal_price",
+      "box": [
+        298,
+        346,
+        482,
+        412
+      ],
+      "text": "33.600",
+      "confidence": 0.9486
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "promo_badge",
+      "box": [
+        263,
+        424,
+        472,
+        449
+      ],
+      "text": "KHUSUS MEMBER",
+      "confidence": 0.7707
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "promo_price",
+      "box": [
+        250,
+        449,
+        483,
+        537
+      ],
+      "text": "26.500",
+      "confidence": 0.8731
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "promo_badge",
+      "box": [
+        287,
+        0,
+        419,
+        33
+      ],
+      "text": "TEBUS",
+      "confidence": 0.9059
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "promo_price",
+      "box": [
+        242,
+        23,
+        479,
+        118
+      ],
+      "text": "R5.000",
+      "confidence": 0.8317
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "product_name",
+      "box": [
+        14,
+        28,
+        174,
+        74
+      ],
+      "text": "MILTON Candy Pastilles Sugar Free Lemon/ Blackcurrant 16.5g pck",
+      "confidence": 0.8781
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "product_image",
+      "box": [
+        14,
+        76,
+        182,
+        190
+      ],
+      "text": "",
+      "confidence": 0.568
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "discount_badge",
+      "box": [
+        177,
+        81,
+        248,
+        155
+      ],
+      "text": "HEMAT 10%",
+      "confidence": 0.8718
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "product_image",
+      "box": [
+        16,
+        131,
+        121,
+        244
+      ],
+      "text": "",
+      "confidence": 0.7545
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "normal_price",
+      "box": [
+        209,
+        161,
+        270,
+        180
+      ],
+      "text": "8.700",
+      "confidence": 0.8284
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "promo_badge",
+      "box": [
+        165,
+        182,
+        245,
+        206
+      ],
+      "text": "TEBUS",
+      "confidence": 0.7725
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "promo_price",
+      "box": [
+        138,
+        202,
+        271,
+        251
+      ],
+      "text": "5.000",
+      "confidence": 0.8962
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "product_name",
+      "box": [
+        15,
+        17,
+        317,
+        148
+      ],
+      "text": "INDOFOOD Kecap Manis 520ml/725g pch",
+      "confidence": 0.9379
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "promo_badge",
+      "box": [
+        399,
+        164,
+        530,
+        258
+      ],
+      "text": "MEMBER HEMA",
+      "confidence": 0.8633
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "discount_badge",
+      "box": [
+        332,
+        175,
+        547,
+        387
+      ],
+      "text": "MEMBER HEMAT 20%",
+      "confidence": 0.8717
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "product_image",
+      "box": [
+        51,
+        198,
+        372,
+        888
+      ],
+      "text": "",
+      "confidence": 0.3304
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "promo_badge",
+      "box": [
+        71,
+        259,
+        271,
+        312
+      ],
+      "text": "MANIS&",
+      "confidence": 0.3014
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "normal_price",
+      "box": [
+        307,
+        893,
+        498,
+        952
+      ],
+      "text": "18.900",
+      "confidence": 0.8679
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "promo_badge",
+      "box": [
+        92,
+        964,
+        495,
+        1006
+      ],
+      "text": "KHUSUS MEMBER",
+      "confidence": 0.8631
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "promo_price",
+      "box": [
+        90,
+        1004,
+        520,
+        1156
+      ],
+      "text": "14.900",
+      "confidence": 0.8778
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "product_name",
+      "box": [
+        11,
+        13,
+        286,
+        80
+      ],
+      "text": "FRISIAN FLAG Susu Cair UHr ery/ Full Cream 225ml tpk",
+      "confidence": 0.8527
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "product_image",
+      "box": [
+        15,
+        106,
+        157,
+        416
+      ],
+      "text": "",
+      "confidence": 0.8867
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "discount_badge",
+      "box": [
+        150,
+        137,
+        268,
+        258
+      ],
+      "text": "HEMAT 20%",
+      "confidence": 0.8874
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "bundle_badge",
+      "box": [
+        210,
+        363,
+        308,
+        406
+      ],
+      "text": "2Leih",
+      "confidence": 0.8684
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "bundle_badge",
+      "box": [
+        103,
+        420,
+        174,
+        453
+      ],
+      "text": "2 Pcs",
+      "confidence": 0.832
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "normal_price",
+      "box": [
+        214,
+        420,
+        305,
+        451
+      ],
+      "text": "13.000",
+      "confidence": 0.8476
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "promo_price",
+      "box": [
+        99,
+        446,
+        319,
+        526
+      ],
+      "text": "9.900",
+      "confidence": 0.8675
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "product_name",
+      "box": [
+        16,
+        14,
+        337,
+        74
+      ],
+      "text": "DOVE Deodorant Roll On Original/ Complete CR/serum Niacinamide + Collagen/Vit CE 40/50ml btl",
+      "confidence": 0.87
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "product_image",
+      "box": [
+        35,
+        81,
+        195,
+        310
+      ],
+      "text": "",
+      "confidence": 0.8161
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "discount_badge",
+      "box": [
+        183,
+        86,
+        287,
+        187
+      ],
+      "text": "HEMAT 50% e",
+      "confidence": 0.8936
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "normal_price",
+      "box": [
+        243,
+        251,
+        334,
+        279
+      ],
+      "text": "32.900",
+      "confidence": 0.7881
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "promo_badge",
+      "box": [
+        181,
+        280,
+        279,
+        316
+      ],
+      "text": "PWP",
+      "confidence": 0.8596
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "promo_price",
+      "box": [
+        132,
+        309,
+        335,
+        385
+      ],
+      "text": "15.000",
+      "confidence": 0.8702
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_25",
+      "class_name": "product_image",
+      "box": [
+        12,
+        2,
+        162,
+        102
+      ],
+      "text": "",
+      "confidence": 0.8836
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_25",
+      "class_name": "bundle_badge",
+      "box": [
+        41,
+        99,
+        182,
+        167
+      ],
+      "text": "GRATL 1",
+      "confidence": 0.6349
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_25",
+      "class_name": "product_name",
+      "box": [
+        33,
+        168,
+        179,
+        199
+      ],
+      "text": "SIDOMUNCUL Vit C1000 Orange 6x4g",
+      "confidence": 0.8921
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "product_image",
+      "box": [
+        8,
+        0,
+        198,
+        86
+      ],
+      "text": "",
+      "confidence": 0.9015
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "promo_price",
+      "box": [
+        50,
+        113,
+        200,
+        161
+      ],
+      "text": "RP14.400",
+      "confidence": 0.8629
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "product_name",
+      "box": [
+        38,
+        156,
+        194,
+        196
+      ],
+      "text": "GEENFIELDS JHT Chocolate, Full Cream, Strawberry 105ml",
+      "confidence": 0.9063
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "product_name",
+      "box": [
+        16,
+        12,
+        156,
+        60
+      ],
+      "text": "LARISST Facial Tissue 2 Ply 2x200's pck",
+      "confidence": 0.8805
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "discount_badge",
+      "box": [
+        149,
+        34,
+        226,
+        107
+      ],
+      "text": "HEMAT 40%",
+      "confidence": 0.8519
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "product_image",
+      "box": [
+        9,
+        64,
+        161,
+        211
+      ],
+      "text": "",
+      "confidence": 0.7628
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "normal_price",
+      "box": [
+        95,
+        164,
+        141,
+        182
+      ],
+      "text": "17.900",
+      "confidence": 0.5773
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "bundle_badge",
+      "box": [
+        148,
+        164,
+        219,
+        198
+      ],
+      "text": "2Lebih",
+      "confidence": 0.9207
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "bundle_badge",
+      "box": [
+        70,
+        206,
+        232,
+        230
+      ],
+      "text": "Beli 2 Harga/pck",
+      "confidence": 0.2955
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "bundle_badge",
+      "box": [
+        140,
+        206,
+        221,
+        230
+      ],
+      "text": "Harga/pck",
+      "confidence": 0.4396
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "bundle_badge",
+      "box": [
+        73,
+        207,
+        125,
+        229
+      ],
+      "text": "Beli2",
+      "confidence": 0.3911
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "promo_price",
+      "box": [
+        69,
+        224,
+        227,
+        284
+      ],
+      "text": "10.500",
+      "confidence": 0.8796
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "product_name",
+      "box": [
+        20,
+        18,
+        184,
+        59
+      ],
+      "text": "LIFEBUOY Sabun Mandi Cair 350/300g pch semua varian",
+      "confidence": 0.9107
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "product_image",
+      "box": [
+        21,
+        71,
+        149,
+        228
+      ],
+      "text": "",
+      "confidence": 0.8003
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "discount_badge",
+      "box": [
+        144,
+        91,
+        216,
+        165
+      ],
+      "text": "HEMAT 20%",
+      "confidence": 0.8428
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "normal_price",
+      "box": [
+        187,
+        230,
+        237,
+        247
+      ],
+      "text": "19.000",
+      "confidence": 0.851
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "promo_price",
+      "box": [
+        126,
+        244,
+        243,
+        287
+      ],
+      "text": "15.900",
+      "confidence": 0.8864
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "product_name",
+      "box": [
+        22,
+        16,
+        233,
+        67
+      ],
+      "text": "RINSO Detergent Powder 1.44kg bags semua varian",
+      "confidence": 0.8215
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "product_image",
+      "box": [
+        32,
+        68,
+        225,
+        341
+      ],
+      "text": "",
+      "confidence": 0.7041
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "discount_badge",
+      "box": [
+        217,
+        132,
+        318,
+        228
+      ],
+      "text": "HEMAT 20%",
+      "confidence": 0.8762
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "bundle_badge",
+      "box": [
+        82,
+        227,
+        190,
+        273
+      ],
+      "text": "ANTI INOD SIGNATURE PERFUME",
+      "confidence": 0.3846
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "normal_price",
+      "box": [
+        229,
+        293,
+        297,
+        313
+      ],
+      "text": "34.000",
+      "confidence": 0.8424
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "promo_price",
+      "box": [
+        162,
+        310,
+        307,
+        363
+      ],
+      "text": "26.900",
+      "confidence": 0.8492
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "product_name",
+      "box": [
+        13,
+        14,
+        292,
+        53
+      ],
+      "text": "RINSO Detergent Cair 700g pch/ ouie     rian",
+      "confidence": 0.8435
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "product_image",
+      "box": [
+        21,
+        80,
+        154,
+        321
+      ],
+      "text": "",
+      "confidence": 0.7971
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "discount_badge",
+      "box": [
+        32,
+        116,
+        98,
+        136
+      ],
+      "text": "EXTRA35%",
+      "confidence": 0.6979
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "normal_price",
+      "box": [
+        33,
+        116,
+        99,
+        136
+      ],
+      "text": "EXTPA35%",
+      "confidence": 0.5093
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "promo_badge",
+      "box": [
+        157,
+        130,
+        238,
+        190
+      ],
+      "text": "HARGA SPESIAL",
+      "confidence": 0.6694
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "normal_price",
+      "box": [
+        229,
+        280,
+        291,
+        300
+      ],
+      "text": "17.500",
+      "confidence": 0.8662
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "promo_price",
+      "box": [
+        154,
+        297,
+        300,
+        351
+      ],
+      "text": "14.900",
+      "confidence": 0.8699
+    }
+  ]
+}

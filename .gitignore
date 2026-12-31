@@ -16,6 +16,7 @@ research/layout_ocr/releases/
 research/layout_ocr/runs/
 runs/
 data/
+hasil/
 *.pt
 *.onnx
 *.engine

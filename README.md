@@ -71,9 +71,9 @@ Training: upload the dataset from `prepare_dataset split` to Google Drive and ru
 | Stage 1 labels | 568 `product_card` boxes, split 23 train / 6 val |
 | Stage 2 annotation set | 300 card crops (all annotated, 1,429 boxes) |
 | Stage 2 prelabel v3 | 1,194 draft boxes across 300 crops |
-| Tests | 106 layout + pipeline tests |
+| Tests | 109 layout + pipeline tests |
 | OCR text benchmark | 16 val crops / 75 oracle boxes (85.3% match after OCR fixes; baseline 40.0%) |
-| Annotation pilot | 16 crops / 92 boxes: DeepSeek F1 0.445 vs Muse 0.322 @ IoU 0.5 |
+| Annotation pilot | 16 crops / 92 boxes: model kita F1 0.889 (leaky val) vs DeepSeek 0.445 vs Muse 0.322 @ IoU 0.5 |
 
 Latest release: **[v0.4.1](https://github.com/xinrilie/promo-poster-ocr/releases/tag/v0.4.1)** — refined 300-crop dataset (21 Stage-2 label files fixed) + Stage-2 weights from v0.3.0 (best aggregate on refined val-60: 92.5% mAP@0.5, 70.2% mAP@50-95).
 
@@ -84,7 +84,7 @@ Data, weights, and runs are gitignored. See the workflow to regenerate them loca
 - 🔬 **[Full Workflow & Package Guide](research/layout_ocr/README.md)** — dataset prep, annotation, prelabel heuristics, training, evaluation.
 - 🏗️ **[Architecture Rationale](research/layout_ocr/docs/architecture.md)** — why hierarchical 2-stage beats flat detection.
 - 📊 **[Model Selection](research/layout_ocr/docs/model-selection.md)** — YOLO11n vs DocLayout-YOLO vs PP-Structure.
-- 🧪 **[Benchmarks](research/layout_ocr/benchmarks/README.md)** — OCR text benchmark v1 + annotation pilot (Muse vs DeepSeek).
+- 🧪 **[Benchmarks](research/layout_ocr/benchmarks/README.md)** - OCR text benchmark v1 + annotation pilot (model kita vs Muse vs DeepSeek).
 - 📓 **[Colab Notebook](research/layout_ocr/colab/train_yolo11n.ipynb)** — T4 training + ONNX export.
 
 ## Current Limitations
@@ -94,7 +94,7 @@ Data, weights, and runs are gitignored. See the workflow to regenerate them loca
 - `unit_label` is rare (23 boxes, only 2 in val-60): v0.4.0 retrains lost it, so v0.4.1 keeps the v0.3.0 weights. Needs more examples and a stratified split.
 - **Stage-2 split leaks posters**: all 60 val crops come from 25 posters that also appear in train. The reported 92.5% mAP@0.5 / 70.2% mAP@50-95 is an in-poster sanity check, not generalization. Use `group_eval` to build a poster-grouped split and retrain before quoting honest metrics.
 - **OCR text on tight boxes needed class-aware handling**: initial oracle-box benchmark was 40.0% (30/75) because full RapidOCR detection returns empty on tight boxes and split prices were misparsed. After rec-only price OCR, full-layout multiline OCR, smart badge fallback, positional fragment ordering, and a noise-tolerant `parse_rupiah`, it reaches **85.3% (64/75)** (prices 92–100%, product_name 93.8%; weak spot remains tiny multi-line badges at 50–70%). See `research/layout_ocr/benchmarks/`.
-- **Annotation pilot (Muse vs DeepSeek, 16 crops / 92 boxes):** DeepSeek is stronger (F1 0.445 vs 0.322 at IoU 0.5, text 36 vs 20 matched) but neither is ready to replace human labels: 49/92 matched, 79 extra boxes, and taxonomy mismatches on `unit_label` and `promo_badge`/`bundle_badge`. See `research/layout_ocr/benchmarks/annotation_pilot_v1/`.
+- **Annotation pilot (16 crops / 92 boxes, leaky val):** our Stage-2 YOLO + RapidOCR reaches F1 0.889 / mIoU 0.867 / text 54/75 vs DeepSeek 0.445 / 0.713 / 36/75 and Muse 0.322 / 0.635 / 20/75. The 16 crops come from val-60 whose posters overlap train, so this is an optimistic reference, not generalization. Remaining model errors: adjacent price lines merged, small multiline badge text, strikethrough price misread, 1 duplicate / 3 wrong-class / 9 hallucinated boxes. VLMs are not ready as direct GT; DeepSeek is the only VLM worth considering for text on hard crops. See `research/layout_ocr/benchmarks/annotation_pilot_v1/`.
 - `product_image` is manual (no prelabel heuristic).
 - Badge ambiguity: phrases like "2 Lebih Hemat" can appear as either promo or bundle badge depending on card context.
 

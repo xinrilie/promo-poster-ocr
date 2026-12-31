@@ -1,47 +1,50 @@
-# Annotation pilot v1 — Muse vs DeepSeek (from scratch)
+# Annotation pilot v1 — Muse vs DeepSeek vs model kita
 
 **Date:** 2026-12-31
-**Models:** DeepSeek V4.1 Flash 1214 Free (`opencode/deepseek-v4.1-flash-free`) vs Muse Ember 1.1 Free (`opencode/muse-ember-1.1-free`).
+**Models:** DeepSeek V4.1 Flash 1214 Free (`opencode/deepseek-v4.1-flash-free`), Muse Ember 1.1 Free (`opencode/muse-ember-1.1-free`), dan model kita Stage-2 YOLO `weights/stage2_best.pt` + `RapidOCRText`.
 
 ## Setup
 
 - **Sample:** the same 16 rare-class val crops used by `ocr_text_v1` (product cards from Alfamart/Alfamidi/Indomaret). 92 GT boxes, 75 with OCR text.
-- **Input:** raw crop PNGs only. No labels, prelabels, GT, OCR output, or other files; both models ran independently with the same prompt (`prompt_template.md`).
+- **Input:** raw crop PNGs only. No labels, prelabels, GT, OCR output, or other files; both VLMs ran independently with the same prompt (`prompt_template.md`).
 - **Output:** one JSON list of `{crop, class_name, box, text}` for the 8 Stage-2 classes.
+- **Our model:** `predict_annotations.py --imgsz 640 --conf 0.25` → Stage-2 boxes + per-box OCR (same schema plus `confidence`).
 - **Reference:** `gt.json` built from refined v0.4.1 val labels (silver reference, **not** absolute truth). One documented mislabeled `bundle_badge` box (packaging on `169d4a24078a2c9e__card_13`) is excluded.
 - **Scoring:** `annotation_bench score` — greedy one-to-one matching per crop/class at IoU >= 0.5; text scoring follows `ocr_bench` (numeric prices, fuzzy product_name, exact normalized badges/unit_label) on matched same-class boxes that have GT text.
 
-Files: `gt.json`, `prompt_template.md`, `predictions_muse.json`, `predictions_deepseek.json`, `score.json`.
+Files: `gt.json`, `prompt_template.md`, `predictions_muse.json`, `predictions_deepseek.json`, `predictions_ocr_model.json`, `score.json`.
 Images are gitignored; copy the 16 PNGs from `data/stage2/images/val/` (or the v0.4.1 release) next to a local input folder.
 
 ## Overall (IoU >= 0.5)
 
-| Model | Pred | TP | FP | FN | Precision | Recall | F1 | mean IoU | Duplicate | Wrong class | Hallucinated | Text matched/scored |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Muse Ember 1.1 Free | 119 | 34 | 85 | 58 | 0.286 | 0.370 | **0.322** | 0.635 | 0 | 3 | 82 | 20/22 (90.9%) |
-| DeepSeek V4.1 Flash | 128 | 49 | 79 | 43 | 0.383 | 0.533 | **0.445** | 0.713 | 0 | 4 | 75 | 36/39 (92.3%) |
+| Model | Pred | TP | FP | FN | Precision | Recall | F1 | mean IoU | Dup | Wrong class | Hallucinated | Text matched/scored | Text matched / 75 GT text |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Muse Ember 1.1 Free | 119 | 34 | 85 | 58 | 0.286 | 0.370 | **0.322** | 0.635 | 0 | 3 | 82 | 20/22 (90.9%) | 20/75 (26.7%) |
+| DeepSeek V4.1 Flash | 128 | 49 | 79 | 43 | 0.383 | 0.533 | **0.445** | 0.713 | 0 | 4 | 75 | 36/39 (92.3%) | 36/75 (48.0%) |
+| Model kita (YOLO Stage-2 + RapidOCR) | 97 | 84 | 13 | 8 | 0.866 | 0.913 | **0.889** | 0.867 | 1 | 3 | 9 | 54/68 (79.4%) | **54/75 (72.0%)** |
 
-- Both returned valid JSON for all 16/16 crops, with **0 invalid predictions and 0 duplicates**.
-- Text quality on boxes they did localize is high: char similarity 0.958 (Muse) / 0.950 (DeepSeek), token F1 0.943 / 0.951. Counting all 75 GT text boxes (unmatched = missing), text is delivered for **20/75 (26.7%)** by Muse and **36/75 (48.0%)** by DeepSeek.
-- Text misses: both truncated `INDOFOOD Kecap Manis 520ml/725g pch` to `INDOFOOD Kecap Manis`; Muse omitted `2x200's pck` from the LARISST name; DeepSeek read `HEMAT HINGGA 40%` as `HEMAT 40%` and omitted `350/300g pch semua varian` from LIFEBUOY.
+- All three returned outputs for all 16/16 crops, with **0 invalid predictions**. VLMs had 0 duplicates; our model has 1 duplicate.
+- VLM text quality on boxes they localized is high (char similarity 0.958 Muse / 0.950 DeepSeek, token F1 0.943 / 0.951), but they only localized 22 / 39 text boxes. Our model localized 68 text boxes, text accuracy 54/68 (char similarity 0.913, token F1 0.866) and 54/75 end-to-end.
+- VLM text misses: both truncated `INDOFOOD Kecap Manis 520ml/725g pch` to `INDOFOOD Kecap Manis`; Muse omitted `2x200's pck` from the LARISST name; DeepSeek read `HEMAT HINGGA 40%` as `HEMAT 40%` and omitted `350/300g pch semua varian` from LIFEBUOY.
+- **Caveat (important):** these 16 crops come from the val-60 whose posters also appear in Stage-2 train (poster-level leak). Our model has already seen these posters/styles, while the VLMs were zero-shot. So 0.889 F1 is an **optimistic reference on this set**, not a generalization score. The honest number needs the poster-grouped retrain/eval (`colab_full_run.py`).
 
 ## Per class
 
-| Class | GT | Muse pred | Muse TP | Muse F1 | Muse mIoU | DeepSeek pred | DeepSeek TP | DeepSeek F1 | DeepSeek mIoU |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| product_name | 16 | 16 | 9 | 0.56 | 0.57 | 17 | 13 | 0.79 | 0.71 |
-| product_image | 17 | 25 | 12 | 0.57 | 0.68 | 25 | 10 | 0.48 | 0.77 |
-| normal_price | 13 | 12 | 0 | 0.00 | 0.00 | 13 | 3 | 0.23 | 0.66 |
-| promo_price | 16 | 18 | 6 | 0.35 | 0.65 | 17 | 13 | 0.79 | 0.70 |
-| unit_label | 2 | 22 | 0 | 0.00 | 0.00 | 31 | 0 | 0.00 | 0.00 |
-| discount_badge | 10 | 9 | 5 | 0.53 | 0.61 | 9 | 6 | 0.63 | 0.69 |
-| promo_badge | 10 | 11 | 1 | 0.10 | 0.60 | 12 | 3 | 0.27 | 0.70 |
-| bundle_badge | 8 | 6 | 1 | 0.14 | 0.68 | 4 | 1 | 0.17 | 0.74 |
-| **Total** | **92** | **119** | **34** | **0.32** | **0.635** | **128** | **49** | **0.45** | **0.713** |
+| Class | GT | Muse pred | Muse TP | Muse F1 | Muse mIoU | DeepSeek pred | DeepSeek TP | DeepSeek F1 | DeepSeek mIoU | Ours pred | Ours TP | Ours F1 | Ours mIoU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| product_name | 16 | 16 | 9 | 0.56 | 0.57 | 17 | 13 | 0.79 | 0.71 | 16 | 15 | 0.94 | 0.91 |
+| product_image | 17 | 25 | 12 | 0.57 | 0.68 | 25 | 10 | 0.48 | 0.77 | 19 | 16 | 0.89 | 0.79 |
+| normal_price | 13 | 12 | 0 | 0.00 | 0.00 | 13 | 3 | 0.23 | 0.66 | 13 | 10 | 0.77 | 0.91 |
+| promo_price | 16 | 18 | 6 | 0.35 | 0.65 | 17 | 13 | 0.79 | 0.70 | 16 | 15 | 0.94 | 0.90 |
+| unit_label | 2 | 22 | 0 | 0.00 | 0.00 | 31 | 0 | 0.00 | 0.00 | 2 | 2 | 1.00 | 0.91 |
+| discount_badge | 10 | 9 | 5 | 0.53 | 0.61 | 9 | 6 | 0.63 | 0.69 | 10 | 10 | 1.00 | 0.83 |
+| promo_badge | 10 | 11 | 1 | 0.10 | 0.60 | 12 | 3 | 0.27 | 0.70 | 10 | 9 | 0.90 | 0.87 |
+| bundle_badge | 8 | 6 | 1 | 0.14 | 0.68 | 4 | 1 | 0.17 | 0.74 | 11 | 7 | 0.74 | 0.86 |
+| **Total** | **92** | **119** | **34** | **0.32** | **0.635** | **128** | **49** | **0.45** | **0.713** | **97** | **84** | **0.89** | **0.867** |
 
 ## IoU threshold sensitivity
 
-F1 is very sensitive to box tightness. At a loose 0.2 threshold both models look similar; from 0.4 upward DeepSeek is clearly ahead.
+F1 is very sensitive to box tightness. At a loose 0.2 threshold the two VLMs look similar; from 0.4 upward DeepSeek is clearly ahead. (Our model is evaluated at 0.5 above; add `--pred ocr_model=...` to the score command to reproduce other thresholds.)
 
 | IoU >= | Muse F1 | Muse TP | DeepSeek F1 | DeepSeek TP |
 | ---: | ---: | ---: | ---: | ---: |
@@ -54,7 +57,7 @@ F1 is very sensitive to box tightness. At a loose 0.2 threshold both models look
 
 Best same-class IoU per GT box: Muse 13 boxes with no class overlap, 18 in (0, 0.3), 27 in [0.3, 0.5), 34 >= 0.5. DeepSeek: 12, 9, 22, 49. So 27/58 Muse misses and 22/43 DeepSeek misses are **near misses** (box too loose/tight or shifted), not missed objects.
 
-## What the misses actually are
+## What the misses actually are (VLMs)
 
 1. **`unit_label` is mostly a taxonomy mismatch, not hallucination.** The prompt asks for unit/weight/volume text, so both models split out package sizes (22 and 31 boxes: `170ml`, `30g`, `310ml btl`, `24x600ml`, `2ply 60's`, ...). GT v0.4.1 keeps most sizes inside `product_name` and only has 2 `unit_label` boxes in these 16 crops. Training directly on these predictions would teach duplicate boxes unless the convention is fixed first.
 2. **`promo_badge` vs `bundle_badge` remains ambiguous.** Both models labeled `BELI 2 GRATIS 1` as `promo_badge` while GT says `bundle_badge` (Muse 2 boxes, DeepSeek 3 boxes including `BELI 4 HANYA`). The prompt rule (quantity/extra => `bundle_badge`) was not consistently followed.
@@ -62,17 +65,30 @@ Best same-class IoU per GT box: Muse 13 boxes with no class overlap, 18 in (0, 0
 4. **`product_image` convention differs.** Muse splits packaging into more boxes (12 TP, mIoU 0.68); DeepSeek has tighter boxes when matched (mIoU 0.77) but more missed packages (10 TP). GT itself sometimes boxes one product region, sometimes separate packages.
 5. **GT is silver reference.** Examples: `169d4a24078a2c9e__card_06` has `unit_label` [6, 297, 204, 353] overlapping `promo_price` [112, 321, 203, 353] and covering "Var. Keratin Smth Mask 30g Rp"; some `normal_price` GT boxes include extra text (" /2 btl"); `product_name` boxes include/exclude variant lines inconsistently. Extra boxes from the models should be visually reviewed before calling them errors.
 
+## Our model: remaining errors (review list)
+
+- **Missed 8:** two adjacent price lines merged on `0b3b5747e27eaf77__card_04` (`Rp 17.000 /2 btl` + `Rp 15.000/2 btl` → one `normal_price` box [3, 83, 90, 110], classified wrong-class vs promo_price); `product_name` TRESEMME box too tall on `169d4a24078a2c9e__card_06` ([2, 8, 209, 126] includes "170ml All Var."); one package `product_image`; `normal_price` 15.600 on `ac4abb0aafd859d0__card_31`; `bundle_badge` "BELI 4 HANYA"; `normal_price` 17.900 on `c87e937cdc241866__card_04`; `promo_badge` "LEBIH HEMAT 25%" on `d88c9373b3cc4bc6__card_06`.
+- **Extras 13:** 1 duplicate (`c87e937cdc241866__card_04`: `Beli 2 Harga/pck` vs `Beli2` overlapping boxes), 3 wrong class (normal_price covering a promo_price region on `0b3b5747e27eaf77__card_04`; bundle_badge on the TRESemmé label; normal_price on "EXTRA ISI 35%" discount badge), 9 hallucinated (split product_image fragments, `MANIS&` promo_badge, "ANTI INOD SIGNATURE PERFUME" as bundle_badge, "Mask 30g" as promo_price).
+- **Text mismatches 14 of 68:** multi-line/small badges (`2 Lebih Hemat` → `2Lobin` / `2Leih` / `2Lebih`; `BELI 2 GRATIS 1` → `GRATL 1`), threshold-like reads (`HEMAT HINGGA 40%` → `HEMAT 40%`, `HEMAT 40%` → `HEMAT 10%`, `19.900` → `19.000`), a blurry product name (`RINSO ... semua varian` → `RINSO ... ouie rian`), and the overlapping GT `unit_label` box (`... 30g gRP 6.900`).
+
 ## Verdict
 
-- **DeepSeek wins this pilot** on every headline metric: F1 0.445 vs 0.322, mIoU 0.713 vs 0.635, text 36 vs 20 matched at ~92% vs ~91% accuracy, and roughly 2x TP on promo_price/product_name. It is the only one of the two worth considering for a prelabel workflow.
-- **Neither is ready to replace human annotation or be used as training GT directly.** Under the strict IoU 0.5 criterion DeepSeek matches only 49/92 GT boxes and adds 79 extra boxes; price/badge localization and taxonomy (unit_label, promo/bundle) need review.
-- **Before any re-annotation/retrain:** write one unambiguous `unit_label` rule, add a gold adjudication on these 16 crops (or a larger 30-40 crop adjudicated set), and only then use DeepSeek prelabels + human review. Muse is not recommended for annotation.
-- The honest model-level decision still needs the poster-grouped Stage-2 retrain/eval (`colab_full_run.py`); this pilot only compares annotation sources.
+- **Our model wins clearly on this 16-crop set** (F1 0.889 vs 0.445 DeepSeek / 0.322 Muse; 54/75 GT text boxes correct end-to-end vs 36 and 20), including classes the VLMs mostly missed (discount_badge, unit_label, normal_price). But this is leaky val-60 data — see caveat.
+- **DeepSeek beats Muse** (F1 0.445 vs 0.322, mIoU 0.713 vs 0.635, text 36 vs 20 matched at ~92% vs ~91% accuracy). If a VLM is ever used for text reading on hard crops, DeepSeek is the only candidate; neither is ready to replace human annotation or direct training GT.
+- **For data baru:** use our own Stage-2 prelabels + human review (`predict_prelabels.py` / `predict_annotations.py`), not VLM boxes. Fix the review list above first (two-line price separation, badge multiline crops, product_image grouping, promo/bundle taxonomy) and validate on the poster-grouped split.
+- **Before any re-annotation/retrain:** write one unambiguous `unit_label` rule, add a gold adjudication on these 16 crops (or a larger 30-40 crop adjudicated set).
+- The honest model-level decision still needs the poster-grouped Stage-2 retrain/eval (`colab_full_run.py`).
 
 ## Re-run
 
 ```powershell
-python -X utf8 -m research.layout_ocr.annotation_bench score --gt research\layout_ocr\benchmarks\annotation_pilot_v1\gt.json --pred muse=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_muse.json --pred deepseek=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_deepseek.json --out hasil\annotation_pilot_score.json
+python -X utf8 -m research.layout_ocr.annotation_bench score --gt research\layout_ocr\benchmarks\annotation_pilot_v1\gt.json --pred muse=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_muse.json --pred deepseek=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_deepseek.json --pred ocr_model=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_ocr_model.json --out hasil\annotation_pilot_score.json
+```
+
+To regenerate `predictions_ocr_model.json` (short inference on 16 tiny crops; heavier runs belong on Colab):
+
+```powershell
+python -X utf8 -m research.layout_ocr.predict_annotations --images research\layout_ocr\data\annotation_pilot_v1\input --weights research\layout_ocr\weights\stage2_best.pt --out research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_ocr_model.json --imgsz 640 --conf 0.25
 ```
 
 Use `--iou 0.3` etc. for the threshold sensitivity table. Scoring is pure Python and lightweight.
