@@ -41,3 +41,22 @@ RapidOCR `PP-OCRv6_det_small` + `PP-OCRv6_rec_small` on the oracle boxes, no pad
 | normal_price | 13 | 12 | 92.3% | 0.950 | 0.921 |
 
 Remaining misses are mostly small multi-line badges (`2 Lebih Hemat`, `BELI 2 GRATIS 1`), badge text cut by the GT box edge (`MEMBER HEMA`), one strikethrough price misread (19.900 → 19.000) and one blurry product name.
+
+## Annotation pilot v1 (Muse vs DeepSeek)
+
+`annotation_pilot_v1/` tests two vision models as from-scratch annotators on the same 16 crops (92 silver-reference GT boxes, 75 with text; one known mislabeled `bundle_badge` excluded). Both saw raw PNGs only, with the same prompt, and were scored with `annotation_bench.py`.
+
+| Model | Pred | TP | FP | FN | F1 @ IoU 0.5 | mIoU | Text matched/scored |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Muse Ember 1.1 Free | 119 | 34 | 85 | 58 | 0.322 | 0.635 | 20/22 |
+| DeepSeek V4.1 Flash | 128 | 49 | 79 | 43 | **0.445** | **0.713** | **36/39** |
+
+DeepSeek is better on prominent `product_name`/`promo_price` boxes, but both have coarse price localization, both split many `unit_label` boxes while GT keeps sizes inside `product_name`, and both confuse `promo_badge` with `bundle_badge`. Verdict: DeepSeek is the only candidate for a reviewed prelabel workflow; neither is ready as direct training GT. Details, per-class table, IoU sensitivity, and error examples are in `annotation_pilot_v1/README.md`.
+
+Score command:
+
+```powershell
+python -X utf8 -m research.layout_ocr.annotation_bench score --gt research\layout_ocr\benchmarks\annotation_pilot_v1\gt.json --pred muse=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_muse.json --pred deepseek=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_deepseek.json --out hasil\annotation_pilot_score.json
+```
+
+Scoring is pure Python (no heavy inference); the vision-model calls were one-off external runs, with raw predictions committed under `annotation_pilot_v1/`.

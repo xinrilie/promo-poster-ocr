@@ -1,0 +1,1413 @@
+{
+  "annotator": "deepseek-v4.1-flash-free",
+  "predictions": [
+    {
+      "crop": "0b3b5747e27eaf77__card_04",
+      "class_name": "product_name",
+      "box": [
+        4,
+        2,
+        73,
+        26
+      ],
+      "text": "ICHITAN Thai Milk Tea/Coffee/ Green Tea"
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_04",
+      "class_name": "unit_label",
+      "box": [
+        39,
+        17,
+        69,
+        26
+      ],
+      "text": "310ml btl"
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_04",
+      "class_name": "bundle_badge",
+      "box": [
+        76,
+        3,
+        136,
+        32
+      ],
+      "text": "2 Lebih Hemat"
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_04",
+      "class_name": "product_image",
+      "box": [
+        55,
+        31,
+        85,
+        107
+      ],
+      "text": ""
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_04",
+      "class_name": "product_image",
+      "box": [
+        84,
+        31,
+        114,
+        107
+      ],
+      "text": ""
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_04",
+      "class_name": "normal_price",
+      "box": [
+        2,
+        83,
+        70,
+        93
+      ],
+      "text": "Rp 17.000 /2 btl"
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_04",
+      "class_name": "promo_price",
+      "box": [
+        2,
+        93,
+        99,
+        109
+      ],
+      "text": "Rp 15.000 /2 btl"
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_05",
+      "class_name": "product_name",
+      "box": [
+        4,
+        4,
+        106,
+        21
+      ],
+      "text": "AQUA Air Mineral 24x600ml"
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_05",
+      "class_name": "unit_label",
+      "box": [
+        56,
+        13,
+        105,
+        21
+      ],
+      "text": "24x600ml"
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_05",
+      "class_name": "unit_label",
+      "box": [
+        4,
+        21,
+        36,
+        28
+      ],
+      "text": "karton"
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_05",
+      "class_name": "product_image",
+      "box": [
+        34,
+        27,
+        111,
+        89
+      ],
+      "text": ""
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_05",
+      "class_name": "product_image",
+      "box": [
+        105,
+        17,
+        140,
+        97
+      ],
+      "text": ""
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_05",
+      "class_name": "discount_badge",
+      "box": [
+        4,
+        84,
+        42,
+        96
+      ],
+      "text": "Diskon"
+    },
+    {
+      "crop": "0b3b5747e27eaf77__card_05",
+      "class_name": "promo_price",
+      "box": [
+        4,
+        95,
+        112,
+        113
+      ],
+      "text": "Rp 20.000 /karton"
+    },
+    {
+      "crop": "1689fabccd5f1036__card_29",
+      "class_name": "product_image",
+      "box": [
+        22,
+        14,
+        183,
+        108
+      ],
+      "text": ""
+    },
+    {
+      "crop": "1689fabccd5f1036__card_29",
+      "class_name": "promo_badge",
+      "box": [
+        74,
+        112,
+        193,
+        178
+      ],
+      "text": "BELI 2 GRATIS 1"
+    },
+    {
+      "crop": "1689fabccd5f1036__card_29",
+      "class_name": "product_name",
+      "box": [
+        66,
+        177,
+        199,
+        207
+      ],
+      "text": "FAVOUR Tisu Wajah 2ply 60's"
+    },
+    {
+      "crop": "1689fabccd5f1036__card_29",
+      "class_name": "unit_label",
+      "box": [
+        138,
+        190,
+        199,
+        207
+      ],
+      "text": "2ply 60's"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "product_name",
+      "box": [
+        4,
+        7,
+        156,
+        53
+      ],
+      "text": "TRESEMME Shampoo"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "unit_label",
+      "box": [
+        4,
+        52,
+        53,
+        69
+      ],
+      "text": "170ml"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "unit_label",
+      "box": [
+        4,
+        69,
+        57,
+        86
+      ],
+      "text": "All Var."
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "product_image",
+      "box": [
+        42,
+        105,
+        152,
+        249
+      ],
+      "text": ""
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "product_image",
+      "box": [
+        145,
+        35,
+        225,
+        273
+      ],
+      "text": ""
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "normal_price",
+      "box": [
+        1,
+        248,
+        79,
+        269
+      ],
+      "text": "45.000"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "promo_price",
+      "box": [
+        2,
+        264,
+        232,
+        312
+      ],
+      "text": "Rp 31.900"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "unit_label",
+      "box": [
+        4,
+        312,
+        214,
+        332
+      ],
+      "text": "Var. Keratin Smth"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "product_name",
+      "box": [
+        4,
+        333,
+        101,
+        355
+      ],
+      "text": "Mask 30g"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "unit_label",
+      "box": [
+        55,
+        334,
+        98,
+        355
+      ],
+      "text": "30g"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_06",
+      "class_name": "promo_price",
+      "box": [
+        104,
+        329,
+        212,
+        353
+      ],
+      "text": "Rp 6.900"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_13",
+      "class_name": "product_name",
+      "box": [
+        8,
+        12,
+        128,
+        44
+      ],
+      "text": "DOWNY"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_13",
+      "class_name": "unit_label",
+      "box": [
+        7,
+        46,
+        67,
+        68
+      ],
+      "text": "550ml"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_13",
+      "class_name": "unit_label",
+      "box": [
+        6,
+        68,
+        79,
+        93
+      ],
+      "text": "All Var."
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_13",
+      "class_name": "product_image",
+      "box": [
+        103,
+        30,
+        238,
+        253
+      ],
+      "text": ""
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_13",
+      "class_name": "normal_price",
+      "box": [
+        8,
+        230,
+        99,
+        253
+      ],
+      "text": "26.900"
+    },
+    {
+      "crop": "169d4a24078a2c9e__card_13",
+      "class_name": "promo_price",
+      "box": [
+        6,
+        250,
+        237,
+        303
+      ],
+      "text": "Rp 21.900"
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "product_name",
+      "box": [
+        13,
+        15,
+        268,
+        62
+      ],
+      "text": "INDOMARET Air Mineral cup 48x240/220ml"
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "unit_label",
+      "box": [
+        128,
+        42,
+        268,
+        62
+      ],
+      "text": "48x240/220ml"
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "unit_label",
+      "box": [
+        12,
+        62,
+        92,
+        83
+      ],
+      "text": "(Karton)"
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "product_image",
+      "box": [
+        44,
+        102,
+        431,
+        344
+      ],
+      "text": ""
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "product_image",
+      "box": [
+        47,
+        290,
+        165,
+        426
+      ],
+      "text": ""
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "discount_badge",
+      "box": [
+        343,
+        30,
+        453,
+        151
+      ],
+      "text": "MEMBER HEMAT 20%"
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "unit_label",
+      "box": [
+        300,
+        317,
+        360,
+        342
+      ],
+      "text": "Karton"
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "promo_badge",
+      "box": [
+        379,
+        317,
+        474,
+        342
+      ],
+      "text": "Harga Spesial"
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "normal_price",
+      "box": [
+        297,
+        344,
+        460,
+        392
+      ],
+      "text": "Rp 33.600"
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "promo_badge",
+      "box": [
+        260,
+        405,
+        472,
+        442
+      ],
+      "text": "KHUSUS MEMBER"
+    },
+    {
+      "crop": "4ccd5159bef4a104__card_02",
+      "class_name": "promo_price",
+      "box": [
+        256,
+        444,
+        474,
+        504
+      ],
+      "text": "Rp 26.500"
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "product_name",
+      "box": [
+        19,
+        33,
+        157,
+        77
+      ],
+      "text": "MILTON Candy Pastilles Sugar Free Lemon/ Blackcurrant 16.5g pck"
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "unit_label",
+      "box": [
+        100,
+        62,
+        156,
+        77
+      ],
+      "text": "16.5g pck"
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "product_image",
+      "box": [
+        18,
+        126,
+        128,
+        251
+      ],
+      "text": ""
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "product_image",
+      "box": [
+        92,
+        87,
+        182,
+        202
+      ],
+      "text": ""
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "discount_badge",
+      "box": [
+        182,
+        86,
+        257,
+        146
+      ],
+      "text": "HEMAT 40%"
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "normal_price",
+      "box": [
+        203,
+        152,
+        274,
+        173
+      ],
+      "text": "8.700"
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "promo_badge",
+      "box": [
+        283,
+        0,
+        420,
+        36
+      ],
+      "text": "TEBUS"
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "promo_price",
+      "box": [
+        284,
+        40,
+        462,
+        108
+      ],
+      "text": "Rp 5.000"
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "promo_badge",
+      "box": [
+        155,
+        180,
+        255,
+        203
+      ],
+      "text": "TEBUS"
+    },
+    {
+      "crop": "525a53e7101ffee2__card_01",
+      "class_name": "promo_price",
+      "box": [
+        138,
+        202,
+        270,
+        248
+      ],
+      "text": "Rp 5.000"
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "product_name",
+      "box": [
+        25,
+        20,
+        282,
+        101
+      ],
+      "text": "INDOFOOD Kecap Manis"
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "unit_label",
+      "box": [
+        27,
+        102,
+        312,
+        138
+      ],
+      "text": "520ml/725g pch"
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "discount_badge",
+      "box": [
+        344,
+        167,
+        529,
+        362
+      ],
+      "text": "MEMBER HEMAT 20%"
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "product_image",
+      "box": [
+        5,
+        262,
+        438,
+        862
+      ],
+      "text": ""
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "normal_price",
+      "box": [
+        318,
+        868,
+        491,
+        912
+      ],
+      "text": "18.900"
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "promo_badge",
+      "box": [
+        107,
+        926,
+        474,
+        970
+      ],
+      "text": "KHUSUS MEMBER"
+    },
+    {
+      "crop": "7b63697495f446db__card_02",
+      "class_name": "promo_price",
+      "box": [
+        99,
+        982,
+        492,
+        1088
+      ],
+      "text": "Rp 14.900"
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "product_name",
+      "box": [
+        17,
+        13,
+        254,
+        70
+      ],
+      "text": "FRISIAN FLAG Susu Cair UHT Cokelat/Strawberry/ Full Cream 225ml tpk"
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "unit_label",
+      "box": [
+        102,
+        52,
+        187,
+        71
+      ],
+      "text": "225ml tpk"
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "product_image",
+      "box": [
+        18,
+        103,
+        149,
+        292
+      ],
+      "text": ""
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "discount_badge",
+      "box": [
+        164,
+        111,
+        261,
+        204
+      ],
+      "text": "HEMAT 20%"
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "bundle_badge",
+      "box": [
+        231,
+        307,
+        331,
+        356
+      ],
+      "text": "2 Lebih Hemat"
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "bundle_badge",
+      "box": [
+        98,
+        369,
+        166,
+        397
+      ],
+      "text": "2 Pcs"
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "normal_price",
+      "box": [
+        218,
+        370,
+        319,
+        396
+      ],
+      "text": "13.000"
+    },
+    {
+      "crop": "85237458eb8b5a11__card_05",
+      "class_name": "promo_price",
+      "box": [
+        96,
+        399,
+        324,
+        470
+      ],
+      "text": "Rp 9.900"
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "product_name",
+      "box": [
+        11,
+        15,
+        322,
+        64
+      ],
+      "text": "DOVE Deodorant Roll On Original/ Complete CR/Serum Niacinamide + Collagen/Vit CE 40/50ml btl"
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "unit_label",
+      "box": [
+        150,
+        48,
+        253,
+        64
+      ],
+      "text": "40/50ml btl"
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "product_image",
+      "box": [
+        29,
+        85,
+        107,
+        269
+      ],
+      "text": ""
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "product_image",
+      "box": [
+        111,
+        72,
+        197,
+        247
+      ],
+      "text": ""
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "discount_badge",
+      "box": [
+        196,
+        80,
+        266,
+        151
+      ],
+      "text": "HEMAT 50%"
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "normal_price",
+      "box": [
+        204,
+        232,
+        300,
+        259
+      ],
+      "text": "32.900"
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "promo_badge",
+      "box": [
+        160,
+        263,
+        286,
+        297
+      ],
+      "text": "PWP"
+    },
+    {
+      "crop": "85b02504544ed96c__card_04",
+      "class_name": "promo_price",
+      "box": [
+        135,
+        296,
+        333,
+        374
+      ],
+      "text": "Rp 15.000"
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_25",
+      "class_name": "product_image",
+      "box": [
+        11,
+        7,
+        153,
+        103
+      ],
+      "text": ""
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_25",
+      "class_name": "promo_badge",
+      "box": [
+        42,
+        103,
+        190,
+        160
+      ],
+      "text": "BELI 2 GRATIS 1"
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_25",
+      "class_name": "product_name",
+      "box": [
+        31,
+        164,
+        190,
+        196
+      ],
+      "text": "SIDOMUNCUL Vit C1000 Orange 6x4g"
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_25",
+      "class_name": "unit_label",
+      "box": [
+        150,
+        179,
+        190,
+        195
+      ],
+      "text": "6x4g"
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "product_image",
+      "box": [
+        9,
+        0,
+        73,
+        89
+      ],
+      "text": ""
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "product_image",
+      "box": [
+        75,
+        0,
+        137,
+        89
+      ],
+      "text": ""
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "product_image",
+      "box": [
+        139,
+        0,
+        202,
+        89
+      ],
+      "text": ""
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "promo_badge",
+      "box": [
+        79,
+        89,
+        200,
+        109
+      ],
+      "text": "BELI 4 HANYA"
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "normal_price",
+      "box": [
+        153,
+        109,
+        200,
+        124
+      ],
+      "text": "15.600"
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "promo_price",
+      "box": [
+        48,
+        120,
+        201,
+        152
+      ],
+      "text": "Rp 14.400"
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "product_name",
+      "box": [
+        33,
+        154,
+        199,
+        200
+      ],
+      "text": "GEENFIELDS UHT Chocolate, Full Cream, Strawberry"
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "unit_label",
+      "box": [
+        153,
+        185,
+        198,
+        200
+      ],
+      "text": "105ml"
+    },
+    {
+      "crop": "ac4abb0aafd859d0__card_31",
+      "class_name": "promo_badge",
+      "box": [
+        1,
+        192,
+        58,
+        202
+      ],
+      "text": "*Bisa lebih murah"
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "product_name",
+      "box": [
+        13,
+        13,
+        120,
+        40
+      ],
+      "text": "LARISST Facial Tissue 2 Ply"
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "unit_label",
+      "box": [
+        13,
+        40,
+        88,
+        55
+      ],
+      "text": "2x200's pck"
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "product_image",
+      "box": [
+        15,
+        61,
+        157,
+        135
+      ],
+      "text": ""
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "product_image",
+      "box": [
+        15,
+        135,
+        157,
+        208
+      ],
+      "text": ""
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "discount_badge",
+      "box": [
+        157,
+        45,
+        222,
+        114
+      ],
+      "text": "HEMAT 40%"
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "normal_price",
+      "box": [
+        94,
+        156,
+        142,
+        172
+      ],
+      "text": "17.000"
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "promo_price",
+      "box": [
+        61,
+        172,
+        125,
+        197
+      ],
+      "text": "11.500"
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "bundle_badge",
+      "box": [
+        143,
+        151,
+        232,
+        184
+      ],
+      "text": "2 Lebih Hemat"
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "promo_badge",
+      "box": [
+        75,
+        207,
+        119,
+        231
+      ],
+      "text": "Beli 2"
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "unit_label",
+      "box": [
+        141,
+        207,
+        229,
+        231
+      ],
+      "text": "Harga/pck"
+    },
+    {
+      "crop": "c87e937cdc241866__card_04",
+      "class_name": "promo_price",
+      "box": [
+        73,
+        231,
+        235,
+        290
+      ],
+      "text": "Rp 10.500"
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "product_name",
+      "box": [
+        14,
+        20,
+        188,
+        53
+      ],
+      "text": "LIFEBUOY Sabun Mandi Cair"
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "unit_label",
+      "box": [
+        46,
+        37,
+        143,
+        53
+      ],
+      "text": "350/300g pch"
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "unit_label",
+      "box": [
+        14,
+        53,
+        96,
+        68
+      ],
+      "text": "semua varian"
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "product_image",
+      "box": [
+        27,
+        72,
+        147,
+        258
+      ],
+      "text": ""
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "discount_badge",
+      "box": [
+        148,
+        73,
+        226,
+        149
+      ],
+      "text": "HEMAT 20%"
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "unit_label",
+      "box": [
+        129,
+        224,
+        160,
+        246
+      ],
+      "text": "Pch"
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "normal_price",
+      "box": [
+        188,
+        223,
+        241,
+        246
+      ],
+      "text": "19.900"
+    },
+    {
+      "crop": "c87e937cdc241866__card_13",
+      "class_name": "promo_price",
+      "box": [
+        126,
+        246,
+        244,
+        300
+      ],
+      "text": "Rp 15.900"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "product_name",
+      "box": [
+        24,
+        28,
+        238,
+        47
+      ],
+      "text": "RINSO Detergent Powder"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "unit_label",
+      "box": [
+        24,
+        46,
+        102,
+        64
+      ],
+      "text": "1.44kg bag"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "unit_label",
+      "box": [
+        103,
+        46,
+        239,
+        64
+      ],
+      "text": "semua varian"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "product_image",
+      "box": [
+        37,
+        72,
+        252,
+        340
+      ],
+      "text": ""
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "discount_badge",
+      "box": [
+        231,
+        144,
+        309,
+        221
+      ],
+      "text": "HEMAT 20%"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "unit_label",
+      "box": [
+        174,
+        291,
+        209,
+        316
+      ],
+      "text": "Bag"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "normal_price",
+      "box": [
+        237,
+        291,
+        332,
+        317
+      ],
+      "text": "34.000"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_06",
+      "class_name": "promo_price",
+      "box": [
+        175,
+        316,
+        335,
+        370
+      ],
+      "text": "Rp 26.900"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "product_name",
+      "box": [
+        18,
+        20,
+        302,
+        56
+      ],
+      "text": "RINSO Detergent Cair 700g pch/ Quick Wash 650g btl semua varian"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "unit_label",
+      "box": [
+        199,
+        21,
+        270,
+        38
+      ],
+      "text": "700g pch/"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "unit_label",
+      "box": [
+        100,
+        38,
+        170,
+        56
+      ],
+      "text": "650g btl"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "unit_label",
+      "box": [
+        173,
+        38,
+        290,
+        56
+      ],
+      "text": "semua varian"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "product_image",
+      "box": [
+        19,
+        95,
+        173,
+        314
+      ],
+      "text": ""
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "promo_badge",
+      "box": [
+        159,
+        111,
+        248,
+        203
+      ],
+      "text": "HARGA SPESIAL"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "unit_label",
+      "box": [
+        154,
+        270,
+        190,
+        294
+      ],
+      "text": "Pch"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "normal_price",
+      "box": [
+        212,
+        270,
+        306,
+        294
+      ],
+      "text": "17.500"
+    },
+    {
+      "crop": "d88c9373b3cc4bc6__card_07",
+      "class_name": "promo_price",
+      "box": [
+        156,
+        292,
+        312,
+        346
+      ],
+      "text": "Rp 14.900"
+    }
+  ]
+}

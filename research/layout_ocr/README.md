@@ -57,6 +57,8 @@ Design rationale: [docs/architecture.md](docs/architecture.md). Model comparison
 | `dataset.py` | SHA-256 poster pool dedupe, merchant filters, legacy label import, subset selection, deterministic split |
 | `pipeline.py` | `analyze_poster`, `parse_rupiah`, `UltralyticsDetector`, `RapidOCRText` |
 | `evaluate.py` | Product–price pair extraction and precision/recall/F1 pairing score |
+| `annotation_bench.py` | Annotation quality benchmark: box P/R/F1 @ IoU, mIoU, confusion, text accuracy |
+| `ocr_bench.py` | Oracle-box OCR text benchmark runner/scorer |
 | `annotate.py` | OpenCV multi-class annotator (keys 1–8, Enter/N save, right-click delete, `--prelabels`, U undo, C clear, Q quit) |
 | `prelabel_elements.py` | RapidOCR + heuristic Stage-2 draft prelabels (v3) |
 | `predict_prelabels.py` | Run a trained Stage-2 YOLO model on card crops to write model-draft prelabels |
@@ -68,7 +70,7 @@ Design rationale: [docs/architecture.md](docs/architecture.md). Model comparison
 | `colab/train_yolo11n.ipynb` | Google Colab T4 training notebook |
 | `colab/colab_full_run.py` | One-shot Colab runner: release download → grouped split → Stage-2 train + eval → OCR benchmark → Drive |
 | `docs/` | Architecture and model-selection notes |
-| `tests/` | 100 tests covering schema, dataset, prelabel, annotate, pipeline, evaluate, training, release, OCR benchmark, grouped eval, Colab runner |
+| `tests/` | 106 tests covering schema, dataset, prelabel, annotate, pipeline, evaluate, training, release, OCR benchmark, annotation benchmark, grouped eval, Colab runner |
 
 ## Requirements
 
@@ -218,6 +220,14 @@ Perbaikan yang diukur (2026-12-30):
 
 Sisa error: badge multi-baris kecil (`2 Lebih Hemat`, `BELI 2 GRATIS 1`), teks badge terpotong di tepi box ground truth, dan harga coret tipis. Padding/upscale bisa membantu sebagian box tapi juga menarik teks tetangga (uji awal: pad 0.08 tidak konsisten), jadi belum dijadikan default.
 
+**Annotation quality benchmark** (box + class + teks untuk anotator from-scratch). Ground truth pilot ada di `benchmarks/annotation_pilot_v1/gt.json` (16 crop, 92 box silver reference, 1 box salah label dikeluarkan):
+
+```powershell
+python -X utf8 -m research.layout_ocr.annotation_bench score --gt research\layout_ocr\benchmarks\annotation_pilot_v1\gt.json --pred muse=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_muse.json --pred deepseek=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_deepseek.json --out hasil\annotation_pilot_score.json
+```
+
+Metrik: P/R/F1 @ IoU 0.5 (greedy one-to-one per crop/kelas), mean IoU, confusion matrix, error box (`duplicate`, `wrong_class`, `hallucinated`, `missed`), dan akurasi teks memakai aturan `ocr_bench` hanya untuk box yang cocok. Opsi `--iou` untuk uji sensitivitas. Pilot Muse vs DeepSeek (2026-12-31): DeepSeek F1 0.445 / mIoU 0.713 / teks 36 dari 39 box cocok vs Muse 0.322 / 0.635 / 20 dari 22; keduanya belum layak menggantikan GT latih karena lokalisasi harga/badge dan konvensi `unit_label` belum konsisten. Detail di `benchmarks/annotation_pilot_v1/README.md`.
+
 ### 9. Colab sekali jalan (laptop tetap ringan)
 
 Jalankan satu cell di Google Colab (T4), bukan di laptop:
@@ -243,6 +253,7 @@ Focus merchants (Superindo excluded):
 - `data/stage2/labels_src/`: **300 annotated crops** — 1,429 boxes (product_name 303, product_image 314, normal_price 270, promo_price 326, unit_label 23, discount_badge 52, promo_badge 106, bundle_badge 35), split **240 train / 60 val**. 21 label files were refined in v0.4.0 (dedupe, price class, packaging-only `product_image`, badge/unit fixes).
 - **Split leakage (found 2026-12-30):** all 60 val crops come from 25 posters that also appear in train (leak fraction 100%; train has 29 posters, val 25). The existing val-60 is an in-poster sanity check, not a generalization benchmark. A local grouped-by-poster split (`data/stage2_grouped/`, 241 train / 59 val crops from 23 / 6 posters, 0 overlap) can be built with `group_eval split`; it must be retrained on Colab before its metrics are meaningful.
 - `benchmarks/ocr_text_v1.json`: oracle-box OCR text benchmark, 16 val crops / 75 text boxes (all rare-class val crops; 1 mislabeled packaging-as-badge box skipped).
+- `benchmarks/annotation_pilot_v1/`: from-scratch annotation pilot on the same 16 crops — 92 silver-reference boxes, prompt, Muse/DeepSeek predictions, score. DeepSeek F1 0.445 vs Muse 0.322 @ IoU 0.5; not yet gold-standard GT.
 - `data/stage2/prelabels/`: **1,194 draft boxes v3** for 300 crops — product_name 298, normal_price 271, promo_price 330, unit_label 110, discount_badge 57, promo_badge 107, bundle_badge 21, product_image 0 (manual).
 - `data/stage2/prelabels_model/`, `data/stage2/prelabels_hybrid/`, `data/stage2/prelabels_final/`: model-draft, hybrid, and final-model drafts for all 300 crops.
 
