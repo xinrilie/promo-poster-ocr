@@ -11,6 +11,124 @@ from .run_pipeline import load_bgr
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 ANNOTATOR_NAME = "ocr-pipeline-stage2"
+BADGE_CLASSES = frozenset({"discount_badge", "promo_badge", "bundle_badge"})
+PRICE_CLASSES = frozenset({"normal_price", "promo_price"})
+PROMO_KEYWORDS = (
+    "hemat", "gratis", "beli", "hanya", "tebus", "spesial", "member",
+    "diskon", "potong", "promo", "extra", "isi", "%",
+)
+REVIEW_CONFIDENCE = 0.4
+MIN_PRICE_RUPIAH = 100
+
+
+def _has_promo_keyword(text: str) -> bool:
+    lowered = str(text).lower()
+    return any(keyword in lowered for keyword in PROMO_KEYWORDS)
+
+
+def _area(box: Sequence[int]) -> int:
+    return max(0, box[2] - box[0]) * max(0, box[3] - box[1])
+
+
+def _intersection(a: Sequence[int], b: Sequence[int]) -> int:
+    return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(
+        0, min(a[3], b[3]) - max(a[1], b[1])
+    )
+
+
+def _iou(a: Sequence[int], b: Sequence[int]) -> float:
+    inter = _intersection(a, b)
+    if not inter:
+        return 0.0
+    union = _area(a) + _area(b) - inter
+    return inter / union if union else 0.0
+
+
+def _containment(box: Sequence[int], container: Sequence[int]) -> float:
+    area = _area(box)
+    return _intersection(box, container) / area if area else 0.0
+
+
+def _overlapping_same_class(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    if a["class_name"] != b["class_name"]:
+        return False
+    a_box, b_box = a["box"], b["box"]
+    return (
+        _iou(a_box, b_box) >= 0.5
+        or _containment(a_box, b_box) >= 0.7
+        or _containment(b_box, a_box) >= 0.7
+    )
+
+
+def dedupe_predictions(predictions: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Collapse same-class overlap components, keeping the largest-area box."""
+    parent = list(range(len(predictions)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def union(i: int, j: int) -> None:
+        ri, rj = find(i), find(j)
+        if ri != rj:
+            parent[rj] = ri
+
+    for i in range(len(predictions)):
+        for j in range(i + 1, len(predictions)):
+            if _overlapping_same_class(predictions[i], predictions[j]):
+                union(i, j)
+    groups: dict[int, list[int]] = {}
+    for i in range(len(predictions)):
+        groups.setdefault(find(i), []).append(i)
+    kept: list[dict[str, Any]] = []
+    for members in groups.values():
+        best = max(
+            members,
+            key=lambda i: (
+                _area(predictions[i]["box"]),
+                float(predictions[i].get("confidence", 0.0)),
+            ),
+        )
+        kept.append(predictions[best])
+    kept.sort(key=lambda p: (p["box"][1], p["box"][0]))
+    return kept
+
+
+def filter_labels_inside_product_image(
+    predictions: Sequence[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Drop any non-product_image label inside a product_image box."""
+    product_images = [
+        prediction for prediction in predictions
+        if prediction["class_name"] == "product_image"
+    ]
+    kept: list[dict[str, Any]] = []
+    for prediction in predictions:
+        if prediction["class_name"] != "product_image" and any(
+            _containment(prediction["box"], image["box"]) >= 0.8
+            for image in product_images
+        ):
+            continue
+        kept.append(prediction)
+    return kept
+
+
+def needs_review(prediction: dict[str, Any]) -> bool:
+    if float(prediction.get("confidence", 0.0)) < REVIEW_CONFIDENCE:
+        return True
+    if prediction["class_name"] in schema.OCR_CLASSES and not str(prediction.get("text", "")).strip():
+        return True
+    if prediction["class_name"] in PRICE_CLASSES:
+        amount = pipeline.parse_rupiah(prediction.get("text"))
+        if amount is None or amount < MIN_PRICE_RUPIAH:
+            return True
+    if prediction["class_name"] in BADGE_CLASSES and not _has_promo_keyword(
+        prediction.get("text", "")
+    ):
+        return True
+    return False
 
 
 def annotate_crop(
@@ -51,6 +169,9 @@ def annotate_crop(
             "text": text,
             "confidence": round(float(detection.confidence), 4),
         })
+    predictions = filter_labels_inside_product_image(dedupe_predictions(predictions))
+    for prediction in predictions:
+        prediction["needs_review"] = needs_review(prediction)
     return predictions
 
 

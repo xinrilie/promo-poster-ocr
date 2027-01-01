@@ -44,22 +44,36 @@ Remaining misses are mostly small multi-line badges (`2 Lebih Hemat`, `BELI 2 GR
 
 ## Annotation pilot v1 (Muse vs DeepSeek vs model kita)
 
-`annotation_pilot_v1/` compares two vision models (from-scratch, raw PNG + prompt) and our own Stage-2 YOLO + RapidOCR (`predict_annotations.py`, `imgsz=640`, `conf=0.25`) on the same 16 crops (92 silver-reference GT boxes, 75 with text; one known mislabeled `bundle_badge` excluded), scored with `annotation_bench.py`.
+`annotation_pilot_v1/` compares two vision models (from-scratch, raw PNG + prompt) and our own Stage-2 YOLO + RapidOCR (`predict_annotations.py`, `imgsz=640`, `conf=0.25`) on the same 16 rare-class crops. Two GT versions are tracked:
+
+- `gt.json` — 92 silver-reference boxes from refined v0.4.1 labels, 75 with text (one known mislabeled `bundle_badge` excluded). Kept unchanged.
+- `gt_adjudicated.json` — 93 boxes, 74 with text (`1.2-adjudicated`), after visual adjudication 2026-12-31 and strict clean-`product_image` revision 2027-01-01 following `TAXONOMY.md` (2 missing `product_image` boxes; full-band `Beli 2 Harga/pck`; split two-line variant/unit label from `Rp 6.900` price; removed packaging-printed badges `LEBIH HEMAT 25%` and `EXTRA ISI 35%`; shrunk `c87e...card_04` `product_image` so `normal_price` `17.900` is not nested).
+
+Skor awal terhadap `gt.json` (92 box):
 
 | Model | Pred | TP | FP | FN | F1 @ IoU 0.5 | mIoU | Text matched/scored | Text / 75 GT text |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Muse Ember 1.1 Free | 119 | 34 | 85 | 58 | 0.322 | 0.635 | 20/22 | 20/75 |
-| DeepSeek V4.1 Flash | 128 | 49 | 79 | 43 | **0.445** | **0.713** | **36/39** | 36/75 |
-| Model kita (YOLO Stage-2 + RapidOCR) | 97 | 84 | 13 | 8 | **0.889** | **0.867** | 54/68 | **54/75** |
+| DeepSeek V4.1 Flash | 128 | 49 | 79 | 43 | 0.445 | 0.713 | 36/39 | 36/75 |
+| Model kita v1 | 97 | 84 | 13 | 8 | 0.889 | 0.867 | 54/68 | 54/75 |
 
-**Caveat:** the 16 crops come from val-60 whose posters overlap Stage-2 train, and our model was trained on them while the VLMs were zero-shot — so 0.889 is an optimistic reference on this set, not a generalization score. Honest metrics need the poster-grouped retrain/eval (`colab_full_run.py`).
+Setelah adjudikasi GT (revisi aturan ketat) + post-processing model v2 (dedupe box sekelas, buang semua label non-`product_image` di dalam `product_image`, flag `needs_review`):
 
-Our model is far ahead on this set, including `discount_badge`, `unit_label`, and `normal_price` where the VLMs fail, but it still has 8 misses and 13 extras (1 duplicate, 3 wrong class, 9 hallucinated) and 14/68 text mismatches: adjacent price lines merged into one box, multiline/small badge text (`2 Lebih Hemat` → `2Lobin`, `BELI 2 GRATIS 1` → `GRATL 1`), a strikethrough price misread (`19.900` → `19.000`), and one tall `product_name` box. The VLMs still confuse `promo_badge` with `bundle_badge` and split many `unit_label` boxes that GT keeps inside `product_name`. Verdict: DeepSeek is the better VLM (not usable as direct GT), but our own model is the right prelabel source for new data — with human review and the taxonomy rules fixed first. Details, per-class table, IoU sensitivity, and error examples are in `annotation_pilot_v1/README.md`.
+| Model | Pred | TP | FP | FN | F1 @ IoU 0.5 | mIoU | Text matched/scored | Text / 74 GT text |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Muse Ember 1.1 Free | 119 | 35 | 84 | 58 | 0.330 | 0.639 | 20/22 | 20/74 |
+| DeepSeek V4.1 Flash | 128 | 52 | 76 | 41 | 0.471 | 0.715 | 36/39 | 36/74 |
+| Model kita v1 | 97 | 84 | 13 | 9 | 0.884 | 0.859 | 54/66 | 54/74 |
+| Model kita v2 | 89 | 84 | 5 | 9 | **0.923** | **0.859** | **54/66** | **54/74** |
 
-Score command:
+**Caveat:** the 16 crops come from val-60 whose posters overlap Stage-2 train, and our model was trained on them while the VLMs were zero-shot — so 0.923 is an optimistic reference on this set, not a generalization score. Honest metrics need the poster-grouped retrain/eval (`colab_full_run.py`). Adjudicated GT is still a one-reviewer silver reference, not gold.
+
+Model v2 improves over v1 on adjudicated GT (F1 0.884 → 0.923, extras 13 → 5, duplicates 1 → 0; v2 on original `gt.json`: F1 0.917, 6 FP, 9 FN, mIoU 0.863, text 53/75). It still misses 9 boxes (adjacent price lines merged on `0b3b...card_04`, `15.600`/`BELI 4 HANYA` on `ac4a...card_31`, tall TRESEMME `product_name`, bottom variant/unit boxes on `169d...card_06`, tight 17.900 box on `c87e...card_04`) and has 5 extras (2 wrong-class, 3 hallucinated; all on `0b3b...card_04` and `169d...card_06`). 14/89 predictions are flagged `needs_review`. The VLMs still confuse `promo_badge` with `bundle_badge` and split many `unit_label` boxes that GT keeps inside `product_name`. Verdict: DeepSeek is the better VLM (not usable as direct GT), while our model is the right prelabel source — with human review of `needs_review` and taxonomy rules from `annotation_pilot_v1/TAXONOMY.md`. Details and per-class tables: `annotation_pilot_v1/README.md`.
+
+Score commands:
 
 ```powershell
-python -X utf8 -m research.layout_ocr.annotation_bench score --gt research\layout_ocr\benchmarks\annotation_pilot_v1\gt.json --pred muse=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_muse.json --pred deepseek=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_deepseek.json --pred ocr_model=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_ocr_model.json --out hasil\annotation_pilot_score.json
+python -X utf8 -m research.layout_ocr.annotation_bench score --gt research\layout_ocr\benchmarks\annotation_pilot_v1\gt_adjudicated.json --pred muse=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_muse.json --pred deepseek=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_deepseek.json --pred ocr_model_v1=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_ocr_model.json --pred ocr_model_v2=research\layout_ocr\benchmarks\annotation_pilot_v1\predictions_ocr_model_v2.json --out research\layout_ocr\benchmarks\annotation_pilot_v1\score_adjudicated.json
 ```
 
 Scoring is pure Python (no heavy inference); the vision-model calls were one-off external runs, with raw predictions committed under `annotation_pilot_v1/`.

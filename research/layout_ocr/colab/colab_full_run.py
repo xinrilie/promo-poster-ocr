@@ -18,6 +18,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -27,7 +28,7 @@ from pathlib import Path
 from typing import Sequence
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_RELEASE = "v0.4.1"
+DEFAULT_RELEASE = "v0.4.2"
 DEFAULT_REPO = "xinrilie/promo-poster-ocr"
 DEFAULT_OUT_DIR = "/content/drive/MyDrive/promo_poster_ocr_colab"
 DEFAULT_WORK_DIR = "/content/promo_poster_ocr_work"
@@ -91,6 +92,34 @@ def fetch_release_assets(repo: str, release: str, download_dir: Path, kinds: Seq
     return manifest, paths
 
 
+def resolve_assets(
+    repo: str,
+    release: str,
+    download_dir: Path,
+    kinds: Sequence[str],
+    *,
+    dataset_zip: Path | None = None,
+    weights_zip: Path | None = None,
+) -> tuple[dict, dict[str, Path]]:
+    overrides = {"dataset": dataset_zip, "weights": weights_zip}
+    paths: dict[str, Path] = {}
+    missing: list[str] = []
+    for kind in kinds:
+        override = overrides.get(kind)
+        if override is None:
+            missing.append(kind)
+            continue
+        path = Path(override)
+        if not path.is_file():
+            raise FileNotFoundError(f"override lokal {kind} tidak ditemukan: {path}")
+        paths[kind] = path
+    manifest: dict = {}
+    if missing:
+        manifest, fetched = fetch_release_assets(repo, release, download_dir, missing)
+        paths.update(fetched)
+    return manifest, paths
+
+
 def extract_zip(zip_path: Path, out_dir: Path) -> Path:
     out_dir = Path(out_dir)
     if out_dir.exists() and any(out_dir.iterdir()):
@@ -147,6 +176,44 @@ def torch_device() -> str:
     return "0" if torch.cuda.is_available() else "cpu"
 
 
+def per_class_metrics(box, names: dict[int, str]) -> tuple[dict, dict]:
+    """Return (per_class_map50_95, per_class_map50) keyed by class name.
+
+    Ultralytics aligns ap/ap50 rows with ap_class_index (only classes present in
+    labels) and fills box.maps for absent classes with the overall mAP. Map by
+    ap_class_index and report None for classes that have no val instances.
+    """
+    class_indices = getattr(box, "ap_class_index", None)
+    if class_indices is None:
+        present = list(range(len(names)))
+    else:
+        present = [int(index) for index in class_indices]
+
+    def collect(attr):
+        raw = getattr(box, attr, None)
+        if raw is None:
+            return {int(index): None for index in names}
+        try:
+            seq = [float(value) for value in raw]
+        except (TypeError, ValueError):
+            return {int(index): None for index in names}
+        mapping = {int(index): None for index in names}
+        for pos, class_index in enumerate(present):
+            if pos >= len(seq):
+                break
+            value = seq[pos]
+            mapping[class_index] = value if math.isfinite(value) else None
+        return mapping
+
+    map50_95_by_class = collect("ap")
+    map50_by_class = collect("ap50")
+    ordered = sorted(names.items())
+    return (
+        {str(name): {"map50_95": map50_95_by_class.get(int(index))} for index, name in ordered},
+        {str(name): {"map50_95": map50_by_class.get(int(index))} for index, name in ordered},
+    )
+
+
 def evaluate_stage2(weights: Path, data_yaml: Path, *, imgsz: int, device: str, project: Path, name: str) -> dict:
     from ultralytics import YOLO
 
@@ -165,21 +232,7 @@ def evaluate_stage2(weights: Path, data_yaml: Path, *, imgsz: int, device: str, 
     if not isinstance(names, dict):
         names = {index: value for index, value in enumerate(names)}
     box = metrics.box
-    maps = getattr(box, "maps", None)
-    ap50 = getattr(box, "ap50", None)
-
-    def per_class(values):
-        if values is None:
-            return {}
-        try:
-            seq = [float(value) for value in values]
-        except (TypeError, ValueError):
-            return {}
-        return {
-            str(name): {"map50_95": seq[index] if index < len(seq) else None}
-            for index, name in sorted(names.items())
-        }
-
+    per_class_map50_95, per_class_map50 = per_class_metrics(box, names)
     result = {
         "weights": str(weights),
         "data_yaml": str(data_yaml),
@@ -188,8 +241,8 @@ def evaluate_stage2(weights: Path, data_yaml: Path, *, imgsz: int, device: str, 
         "map50_95": float(box.map),
         "precision": float(box.mp),
         "recall": float(box.mr),
-        "per_class_map50_95": per_class(maps),
-        "per_class_map50": per_class(ap50),
+        "per_class_map50_95": per_class_map50_95,
+        "per_class_map50": per_class_map50,
     }
     return result
 
@@ -224,6 +277,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--name", default="stage2_grouped")
     parser.add_argument("--export-onnx", action="store_true")
     parser.add_argument("--skip-ocr", action="store_true")
+    parser.add_argument("--dataset-zip", type=Path, default=None, help="Pakai zip dataset lokal/Drive, bukan release GitHub")
+    parser.add_argument("--weights-zip", type=Path, default=None, help="Pakai zip weights lokal/Drive, bukan release GitHub")
+    parser.add_argument("--val-posters", default=None, help="Daftar poster val eksplisit, pisahkan dengan koma")
     args = parser.parse_args(argv)
 
     out_dir = args.out_dir
@@ -238,9 +294,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     from research.layout_ocr import group_eval, train_yolo
 
     print(f"[release] {args.repo} {args.release}")
-    manifest, asset_paths = fetch_release_assets(
-        args.repo, args.release, work_dir / "release", ("dataset", "weights")
+    manifest, asset_paths = resolve_assets(
+        args.repo,
+        args.release,
+        work_dir / "release",
+        ("dataset", "weights"),
+        dataset_zip=args.dataset_zip,
+        weights_zip=args.weights_zip,
     )
+    print(f"[assets] dataset={asset_paths['dataset']} weights={asset_paths['weights']}")
     dataset_dir = extract_zip(asset_paths["dataset"], work_dir / "dataset")
     weights_dir = extract_zip(asset_paths["weights"], work_dir / "weights")
     stage2_root = find_stage_root(dataset_dir, "stage2")
@@ -256,6 +318,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         json.dumps(original_leak, indent=2), encoding="utf-8"
     )
     grouped_root = work_dir / "stage2_grouped"
+    val_posters = [part.strip() for part in (args.val_posters or "").split(",") if part.strip()] or None
     split_report = group_eval.split_by_poster(
         stage2_root,
         grouped_root,
@@ -263,6 +326,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         seed=args.seed,
         stage="stage2",
         force=True,
+        val_posters=val_posters,
     )
     (reports_dir / "grouped_split.json").write_text(
         json.dumps(split_report, indent=2), encoding="utf-8"
@@ -346,6 +410,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "release": args.release,
         "repo": args.repo,
         "release_assets": manifest.get("assets", {}),
+        "input_assets": {kind: str(path) for kind, path in asset_paths.items()},
         "args": {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()},
         "grouped_split": split_report,
         "grouped_leakage": grouped_leak,

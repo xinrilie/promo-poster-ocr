@@ -41,6 +41,21 @@ def test_grouped_split_keeps_all_crops_of_a_poster_in_one_split():
     assert (train, val) == (train2, val2)
 
 
+def test_grouped_split_respects_explicit_val_posters():
+    items = [f"p{p}__card_{c:02d}.png" for p in range(5) for c in range(3)]
+    train, val = group_eval.grouped_split(items, val_ratio=0.2, seed=42, val_groups=["p2", "p4"])
+    assert {group_eval.poster_id(n) for n in val} == {"p2", "p4"}
+    assert {group_eval.poster_id(n) for n in train} == {"p0", "p1", "p3"}
+    assert sorted(train + val) == sorted(items)
+
+
+def test_grouped_split_rejects_unknown_val_posters():
+    import pytest
+    items = ["p1__card_01.png", "p2__card_01.png"]
+    with pytest.raises(ValueError, match="poster"):
+        group_eval.grouped_split(items, val_groups=["missing"])
+
+
 def test_split_by_poster_copies_dataset_and_writes_report(tmp_path):
     src = tmp_path / "src"
     out = tmp_path / "out"
@@ -72,6 +87,27 @@ def test_split_by_poster_copies_dataset_and_writes_report(tmp_path):
     import pytest
     with pytest.raises(FileExistsError):
         group_eval.split_by_poster(src, out, val_ratio=0.2, seed=42, force=False)
+
+
+def test_split_by_poster_honors_explicit_val_posters(tmp_path):
+    src = tmp_path / "src"
+    out = tmp_path / "out"
+    for poster in ("p1", "p2", "p3", "p4"):
+        (src / "images" / "train").mkdir(parents=True, exist_ok=True)
+        (src / "labels" / "train").mkdir(parents=True, exist_ok=True)
+        stem = f"{poster}__card_01"
+        Image.new("RGB", (16, 16)).save(src / "images" / "train" / f"{stem}.png")
+        (src / "labels" / "train" / f"{stem}.txt").write_text("0 0.5 0.5 0.2 0.2\n", encoding="utf-8")
+    report = group_eval.split_by_poster(
+        src, out, val_ratio=0.2, seed=42, force=True, val_posters=["p2", "p4"]
+    )
+    assert report["val_posters"] == ["p2", "p4"]
+    assert report["train_posters"] == ["p1", "p3"]
+    assert report["leakage"]["overlap_poster_count"] == 0
+    assert sorted(p.name for p in (out / "images" / "val").glob("*.png")) == [
+        "p2__card_01.png",
+        "p4__card_01.png",
+    ]
 
 
 def test_group_eval_cli_check_reports_leakage(tmp_path, capsys):

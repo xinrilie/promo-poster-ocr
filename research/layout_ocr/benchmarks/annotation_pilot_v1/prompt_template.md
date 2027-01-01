@@ -1,5 +1,7 @@
 # Annotation pilot v1 — prompt template
 
+> **Historical pilot prompt (2026-12-31).** Class definitions here are superseded for new annotations by the strict `TAXONOMY.md` (2027-01-01): packaging-printed text including promo claims (`LEBIH HEMAT 25%`, `EXTRA ISI 35%`, `BELI 3 GRATIS 1`) belongs to `product_image`, badges are external retail promo material only, and `product_image` must not contain other label boxes. Kept unchanged so the Muse/DeepSeek pilot runs remain reproducible.
+
 Used for both annotators (DeepSeek V4.1 Flash 1214 Free and Muse Ember 1.1 Free). The rendered prompt differed only in the input folder, output path, and annotator name. Models received raw crop PNGs only (no labels, no prelabels, no GT).
 
 ```text

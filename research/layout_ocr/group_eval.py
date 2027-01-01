@@ -45,6 +45,7 @@ def grouped_split(
     key: Callable[[T], str] = poster_id,
     val_ratio: float = 0.2,
     seed: int = 42,
+    val_groups: Sequence[str] | None = None,
 ) -> tuple[list[T], list[T]]:
     """Split items into train/val while keeping every group intact."""
     if not 0.0 <= float(val_ratio) < 1.0:
@@ -54,22 +55,33 @@ def grouped_split(
     for item in entries:
         groups.setdefault(key(item), []).append(item)
     group_keys = sorted(groups)
+    forced_val: set[str] = set()
+    if val_groups is not None:
+        forced_val = {str(group) for group in val_groups}
+        unknown = sorted(forced_val - set(groups))
+        if unknown:
+            raise ValueError(f"val_groups berisi poster yang tidak ada di data: {unknown}")
+        if groups and len(forced_val) >= len(groups):
+            raise ValueError("val_groups tidak boleh mencakup semua poster")
     target_val = round(len(entries) * float(val_ratio))
     if float(val_ratio) > 0 and len(group_keys) >= 2:
         target_val = min(max(1, target_val), len(entries) - 1)
     else:
         target_val = 0
-    shuffled = list(group_keys)
-    random.Random(int(seed)).shuffle(shuffled)
-    val_keys: set[str] = set()
-    chosen = 0
-    for group in shuffled:
-        if chosen >= target_val:
-            break
-        size = len(groups[group])
-        if not val_keys or chosen + size <= target_val:
-            val_keys.add(group)
-            chosen += size
+    if forced_val:
+        val_keys = forced_val
+    else:
+        shuffled = list(group_keys)
+        random.Random(int(seed)).shuffle(shuffled)
+        val_keys = set()
+        chosen = 0
+        for group in shuffled:
+            if chosen >= target_val:
+                break
+            size = len(groups[group])
+            if not val_keys or chosen + size <= target_val:
+                val_keys.add(group)
+                chosen += size
     train = [item for item in entries if key(item) not in val_keys]
     val = [item for item in entries if key(item) in val_keys]
     return train, val
@@ -126,6 +138,7 @@ def split_by_poster(
     seed: int = 42,
     stage: str = "stage2",
     force: bool = False,
+    val_posters: Sequence[str] | None = None,
 ) -> dict:
     """Pool an existing dataset's splits, re-split by poster, and copy files out."""
     src = Path(data_root)
@@ -142,7 +155,13 @@ def split_by_poster(
             if label is None:
                 continue
             items.append({"image": image, "label": label, "stem": image.stem})
-    train, val = grouped_split(items, key=lambda item: poster_id(item["image"].name), val_ratio=val_ratio, seed=seed)
+    train, val = grouped_split(
+        items,
+        key=lambda item: poster_id(item["image"].name),
+        val_ratio=val_ratio,
+        seed=seed,
+        val_groups=val_posters,
+    )
     for split_name, split_items in (("train", train), ("val", val)):
         images_out = out / "images" / split_name
         labels_out = out / "labels" / split_name
@@ -184,12 +203,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     split.add_argument("--val-ratio", type=float, default=0.2)
     split.add_argument("--seed", type=int, default=42)
     split.add_argument("--stage", default="stage2")
+    split.add_argument("--val-posters", default=None, help="Daftar poster val eksplisit, pisahkan dengan koma")
     split.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
 
     if args.command == "check":
         print(json.dumps(dataset_leakage(args.data_root), ensure_ascii=False, indent=2))
         return 0
+    val_posters = [part.strip() for part in (args.val_posters or "").split(",") if part.strip()] or None
     report = split_by_poster(
         args.data_root,
         args.out,
@@ -197,6 +218,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         seed=args.seed,
         stage=args.stage,
         force=args.force,
+        val_posters=val_posters,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
