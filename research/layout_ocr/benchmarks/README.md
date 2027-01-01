@@ -1,6 +1,8 @@
 # OCR text benchmark v1
 
-`ocr_text_v1.json` is an **oracle-box** OCR text benchmark: 16 val crops from the refined Stage-2 split (240/60) that cover rare classes, 75 text boxes total, with one ground-truth string per box.
+`ocr_text_v1.json` is an **oracle-box** OCR text benchmark: 16 rare-class crops selected from the old refined Stage-2 val-60 (raw split 240/60), 75 text boxes total, with one ground-truth string per box.
+
+**Grouped-split caveat (2027-01-01):** under the poster-grouped split (`data/stage2_grouped`, 251 train / 74 val) all 16 benchmark crops fall in **train**, because they come from posters used for training. RapidOCR is a pretrained model we did not train, so this benchmark still measures its copy accuracy on annotated oracle boxes. It is **not** a held-out grouped-val text benchmark, and the 6 grouped-val posters have no text GT yet — end-to-end text accuracy on grouped val is N/A.
 
 - product_name: 16
 - normal_price: 13
@@ -21,7 +23,7 @@ python -X utf8 -m research.layout_ocr.ocr_bench predict --gt research\layout_ocr
 python -X utf8 -m research.layout_ocr.ocr_bench score --gt research\layout_ocr\benchmarks\ocr_text_v1.json --pred hasil\ocr_pred_v1.json --out hasil\ocr_score_v1.json
 ```
 
-Images live under `research/layout_ocr/data/stage2/images/val` (gitignored; fetch via the dataset release or regenerate locally).
+Images originally live under `research/layout_ocr/data/stage2/images/val` (gitignored; fetch via the dataset release or regenerate locally); the Colab eval-only runner collects them from the grouped `val`/`train` image folders into a merged benchmark directory.
 
 ## Baseline v1 (2026-12-30)
 

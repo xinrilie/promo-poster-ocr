@@ -35,15 +35,24 @@ def _portable_data_yaml(stage: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def build_dataset_zip(out_dir: Path, version: str, data_root: Path = REPO_ROOT / "research/layout_ocr/data") -> Path:
+def build_dataset_zip(
+    out_dir: Path,
+    version: str,
+    data_root: Path = REPO_ROOT / "research/layout_ocr/data",
+    *,
+    stage2_root: Path | None = None,
+) -> Path:
     version = _clean_version(version)
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / f"promo_poster_ocr_v{version}_dataset.zip"
     prefix = f"promo_poster_ocr_dataset_v{version}"
     counts = {}
+    stage_roots = {
+        "stage1": Path(data_root) / "stage1",
+        "stage2": Path(stage2_root) if stage2_root is not None else Path(data_root) / "stage2",
+    }
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
-        for stage in ("stage1", "stage2"):
-            root = Path(data_root) / stage
+        for stage, root in stage_roots.items():
             if not root.exists():
                 continue
             stage_counts = Counter()
@@ -111,12 +120,13 @@ def build_source_zip(out_dir: Path, version: str, repo_root: Path = REPO_ROOT) -
 
 def build_release(version: str, out_dir: Path = REPO_ROOT / "research/layout_ocr/releases",
                   data_root: Path = REPO_ROOT / "research/layout_ocr/data",
-                  weights_dir: Path = REPO_ROOT / "research/layout_ocr/weights") -> dict:
+                  weights_dir: Path = REPO_ROOT / "research/layout_ocr/weights",
+                  *, stage2_root: Path | None = None) -> dict:
     version = _clean_version(version)
     out_dir = Path(out_dir)
     assets = [
         build_source_zip(out_dir, version),
-        build_dataset_zip(out_dir, version, data_root),
+        build_dataset_zip(out_dir, version, data_root, stage2_root=stage2_root),
     ]
     weights = build_weights_zip(out_dir, version, weights_dir)
     if weights is not None:
@@ -137,8 +147,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "research/layout_ocr/releases")
     parser.add_argument("--data-root", type=Path, default=REPO_ROOT / "research/layout_ocr/data")
     parser.add_argument("--weights-dir", type=Path, default=REPO_ROOT / "research/layout_ocr/weights")
+    parser.add_argument("--stage2-root", type=Path, default=None, help="Folder stage2 terpisah (mis. stage2_grouped)")
     args = parser.parse_args(argv)
-    result = build_release(args.version, args.out, args.data_root, args.weights_dir)
+    result = build_release(args.version, args.out, args.data_root, args.weights_dir, stage2_root=args.stage2_root)
     for asset in result["assets"]:
         print(f"ASSET {asset.name} {asset.stat().st_size / 1024 / 1024:.2f} MB")
     print(f"MANIFEST {result['manifest']}")

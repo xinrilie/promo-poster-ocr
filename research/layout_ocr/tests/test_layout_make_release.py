@@ -35,6 +35,36 @@ def test_build_dataset_zip_portable_yaml_and_metadata(tmp_path):
         assert meta["total_boxes"] == 4
 
 
+def test_build_dataset_zip_can_use_grouped_stage2_root(tmp_path):
+    data = tmp_path / "data"
+    _make_stage(data, "stage1", "0 0.5 0.5 0.2 0.2\n")
+    _make_stage(data, "stage2", "3 0.5 0.5 0.2 0.2\n")
+    grouped = tmp_path / "grouped"
+    (grouped / "images" / "train").mkdir(parents=True)
+    (grouped / "images" / "val").mkdir(parents=True)
+    (grouped / "labels" / "train").mkdir(parents=True)
+    (grouped / "labels" / "val").mkdir(parents=True)
+    (grouped / "images" / "train" / "g_train.png").write_bytes(b"\x89PNG")
+    (grouped / "images" / "val" / "g_val.png").write_bytes(b"\x89PNG")
+    (grouped / "labels" / "train" / "g_train.txt").write_text("5 0.5 0.5 0.2 0.2\n", encoding="utf-8")
+    (grouped / "labels" / "val" / "g_val.txt").write_text("7 0.5 0.5 0.2 0.2\n", encoding="utf-8")
+
+    out = make_release.build_dataset_zip(tmp_path / "out", "v9.9.9", data, stage2_root=grouped)
+
+    with zipfile.ZipFile(out) as zf:
+        names = zf.namelist()
+        prefix = "promo_poster_ocr_dataset_v9.9.9"
+        assert f"{prefix}/stage2/images/train/g_train.png" in names
+        assert f"{prefix}/stage2/images/val/g_val.png" in names
+        assert f"{prefix}/stage2/images/train/train.png" not in names
+        assert f"{prefix}/stage2/labels/val/g_val.txt" in names
+        assert zf.read(f"{prefix}/stage2/labels/val/g_val.txt").decode().splitlines() == ["7 0.5 0.5 0.2 0.2"]
+        meta = json.loads(zf.read(f"{prefix}/metadata.json"))
+        assert meta["box_counts"]["stage2"]["discount_badge"] == 1
+        assert meta["box_counts"]["stage2"]["bundle_badge"] == 1
+        assert meta["box_counts"]["stage2"].get("promo_badge", 0) == 0
+
+
 def test_build_weights_zip_only_when_weights_exist(tmp_path):
     assert make_release.build_weights_zip(tmp_path / "out", "v1", tmp_path / "none") is None
 

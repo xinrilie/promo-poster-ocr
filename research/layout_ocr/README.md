@@ -1,7 +1,7 @@
 # Layout OCR — Hierarchical 2-Stage YOLO11n + RapidOCR
 
 ![Status](https://img.shields.io/badge/status-research%20in%20progress-yellow)
-![Tests](https://img.shields.io/badge/tests-132%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-141%20passing-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
 Research pipeline for extracting product–price pairs from dense retail promo posters (Alfamart, Alfamidi, Indomaret). A 2-stage detector separates card layout and semantic element roles before OCR, so promo prices are not confused with product names, normal prices, badges, or unit labels.
@@ -64,15 +64,17 @@ Design rationale: [docs/architecture.md](docs/architecture.md). Model comparison
 | `predict_prelabels.py` | Run a trained Stage-2 YOLO model on card crops to write model-draft prelabels |
 | `predict_annotations.py` | Run Stage-2 YOLO + per-box OCR on crops → annotation-bench JSON (with confidence, dedupe, filter label non-`product_image` di dalam `product_image`, `needs_review`) |
 | `audit_taxonomy.py` | Read-only audit label Stage-2 terhadap `TAXONOMY.md` → `report.json` + `REPORT.md` + overlay high/medium |
-| `make_release.py` | Build versioned release archives (source, dataset, weights) + manifest |
+| `e2e_eval.py` | End-to-end Stage-1 → Stage-2 → OCR evaluator in poster coordinates (GT built from Stage-1 card boxes + Stage-2 crop labels) |
+| `make_release.py` | Build versioned release archives (source, dataset, weights) + manifest (`--stage2-root` to bundle a grouped split) |
 | `export_card_crops.py` | Export `product_card` crops from GT labels (`--labels-dir`) or detector (`--weights`) |
 | `train_yolo.py` | YOLO training per stage + ONNX export |
 | `prepare_dataset.py` | CLI: `pool` / `import-labels` / `subset` / `split` |
 | `run_pipeline.py` | CLI: poster → JSON analysis + pairs |
 | `colab/train_yolo11n.ipynb` | Google Colab T4 training notebook |
 | `colab/colab_full_run.py` | One-shot Colab runner: release download → grouped split → Stage-2 train + eval → OCR benchmark → Drive |
+| `colab/colab_eval_only.py` | Eval-only Colab runner (no training): crop mAP for release weights + poster-coordinate end-to-end eval + OCR benchmark |
 | `docs/` | Architecture and model-selection notes |
-| `tests/` | 132 tests covering schema, dataset, prelabel, annotate, pipeline, evaluate, training, release, OCR benchmark, annotation benchmark, annotation predictor, taxonomy audit, grouped eval, Colab runner |
+| `tests/` | 141 tests covering schema, dataset, prelabel, annotate, pipeline, evaluate, training, release, OCR benchmark, annotation benchmark, annotation predictor, taxonomy audit, grouped eval, end-to-end eval, Colab runner and eval-only runner |
 
 ## Requirements
 
@@ -192,6 +194,8 @@ python -X utf8 -m research.layout_ocr.group_eval check --data-root research\layo
 python -X utf8 -m research.layout_ocr.group_eval split --data-root research\layout_ocr\data\stage2 --out research\layout_ocr\data\stage2_grouped --val-ratio 0.2 --seed 42 --force
 ```
 
+**End-to-end evaluation (poster coordinates).** `e2e_eval.py` menjalankan Stage-1 pada poster val, Stage-2 pada tiap crop kartu yang terdeteksi, lalu memetakan box Stage-2 kembali ke koordinat poster (`card_box[0]+x1, card_box[1]+y1, card_box[0]+x2, card_box[1]+y2`) dan OCR pada elemen teks. GT poster dibangun dari box `product_card` Stage-1 GT + ROI crop ber-padding (sama dengan `export_card_crops`, 0.015) + label Stage-2. Skor per kelas untuk Stage-1 dan Stage-2: F1, mIoU, duplikat, salah kelas, halusinasi, matched/missed/extra; ditambah akurasi teks per kelas. **Caveat metodologi:** (1) skor Stage-2 end-to-end hanya menghitung prediksi dari kartu yang cocok (IoU >= 0.5) dengan crop val berlabel, karena GT hanya mencakup 74 crop val terpilih sedangkan poster val memuat banyak kartu lain yang belum dianotasi; (2) tidak ada GT teks untuk poster val grouped — semua 16 crop `ocr_text_v1` jatuh di grouped train — sehingga akurasi teks end-to-end val saat ini **N/A**; (3) crop mAP grouped-val memakai `data.yaml` dengan root absolut yang ditulis ulang runner, bukan path relatif bawaan zip dataset.
+
 **OCR text benchmark** (oracle box: OCR hanya dijalankan pada box ground-truth, jadi mengukur akurasi teks tanpa noise deteksi). Ground truth ada di `benchmarks/ocr_text_v1.json`:
 
 ```powershell
@@ -262,6 +266,8 @@ Opsi: `--export-onnx`, `--skip-ocr`, `--out-dir`, `--work-dir`, `--seed`, `--val
 
 Hasil run Colab T4 (2027-01-01, dataset `v0.4.2` dari Drive My Drive root, weights `v0.4.1` release, `--val-posters 3d419164273f0344,6652b695f1f4c95d,85aeae89ffef3493,a3549cd37ebcbc9d,b600c5a3367cc087,bc27533b02311bc6 --epochs 80`): grouped split 310 item → **251 train / 59 val**, 0 overlap (23/6 poster). Baseline weights `v0.4.1` pada grouped val: mAP@0.5 **0.943** / mAP@50-95 **0.711** (P 0.923 / R 0.883) — angka ini **bocor** karena 6 poster val menyumbang 52 crop di train lama. Stage-2 grouped retrain 80 epoch (best epoch 62, ~0.115 jam T4): **mAP@0.5 0.808 / mAP@50-95 0.589**, P 0.871 / R 0.772 — angka held-out per poster pertama yang jujur. AP50-95 per kelas: product_name 0.753, product_image 0.607, normal_price 0.692, promo_price 0.554, discount_badge 0.622, promo_badge 0.308; AP50 discount_badge 0.795, promo_badge 0.395. `unit_label` dan `bundle_badge` 0 instance di val (metrik per-class lama fallback ke mAP overall; runner sudah diperbaiki agar kelas absen = null). OCR benchmark oracle-box di T4: **64/75 (85.3%)**, char sim 0.924, token F1 0.881. Artefak di Drive `promo_poster_ocr_colab/{colab_summary.json,metrics,reports,ocr,weights/stage2_grouped_best.pt,runs/stage2_grouped}` + salinan lokal `hasil/colab_v0_4_2_grouped/` dan `releases/promo_poster_ocr_v0.4.2_grouped_stage2_best.pt`; dataset/code `v0.4.2` zip ada di Drive My Drive root dan sudah dirilis di GitHub release `v0.4.2`. Catatan: `colab_summary.json` run ini masih memakai parser per-kelas lama (baris `ap50` tergeser untuk kelas yang tidak ada di val); `per_class_metrics` di runner sudah diperbaiki dengan test, dan angka AP50 terkoreksi di atas yang dipakai.
 
+**Eval-only val gap v0.4.3 (2027-01-01, Colab T4).** `colab_eval_only.py` tanpa training pada dataset kandidat `v0.4.3` (325 crop; grouped **251 train / 74 val**, 0 overlap; 74 crop val / 322 box) membandingkan weights rilis v0.4.1 dan v0.4.2. Crop mAP grouped-val 74 crop: v0.4.1 **0.7897 mAP@0.5 / 0.5804 mAP@50-95** (P 0.819 / R 0.777); v0.4.2 **0.7922 / 0.5669** (P 0.784 / R 0.798). AP50 per kelas v0.4.1 vs v0.4.2: product_name 0.987 vs 0.939, product_image 0.756 vs 0.848, normal_price 0.970 vs 0.922, promo_price 0.978 vs 0.913, discount_badge 0.672 vs 0.784, promo_badge 0.912 vs 0.396, bundle_badge 0.253 vs 0.745; `unit_label` null/0 instance di val (N/A). End-to-end poster (6 poster, 74 crop berlabel, 322 elemen GT; 58 kartu prediksi cocok dengan crop berlabel): Stage-1 GT 149 / pred 132, TP 114 / FP 18 / FN 35 → P 0.864 / R 0.765 / F1 0.811, mIoU 0.872 (identik untuk kedua weights). Stage-2 v0.4.1: TP 226 / FP 28 / FN 96 → P 0.890 / R 0.702 / F1 0.785, mIoU 0.890 (1 duplikat, 4 salah kelas, 23 halusinasi); v0.4.2: TP 215 / FP 29 / FN 107 → P 0.881 / R 0.668 / F1 0.760, mIoU 0.863 (0 duplikat, 3 salah kelas, 26 halusinasi). F1 end-to-end per kelas v0.4.1 vs v0.4.2: product_name 0.851 vs 0.849, product_image 0.643 vs 0.671, normal_price 0.850 vs 0.826, promo_price 0.833 vs 0.766, discount_badge 0.889 vs 0.778, promo_badge 0.667 vs 0.250, bundle_badge 0.400 vs 1.000; `unit_label` 1 prediksi (FP) di v0.4.1 dan 0 di v0.4.2. Akurasi teks end-to-end val **N/A** (0 GT teks; semua crop GT OCR benchmark jatuh di grouped train), OCR benchmark oracle-box tetap **64/75 (85.3%)**. Artefak: `hasil/colab_v0_4_3_val_gap/` + Drive `promo_poster_ocr_colab/val_gap_v0_4_3`; split 251/74 sesuai dataset kandidat, weights tidak berubah dari v0.4.2.
+
 ## Dataset status
 
 Focus merchants (Superindo excluded):
@@ -269,10 +275,10 @@ Focus merchants (Superindo excluded):
 - `data/pool/`: **29 unique posters** — 13 Indomaret, 15 Alfamidi, 1 Alfamart (SHA-256 dedupe).
 - `data/stage1/`: **29 labeled posters** (568 `product_card` boxes imported by hash from old labels), split **23 train / 6 val**.
 - `data/stage2/cards/`: **568 card crops** exported from Stage-1 GT labels (`--labels-dir`).
-- `data/stage2/annotate/`: **310 selected crops** (29 posters, existing crops + 10 hard examples) for 8-class annotation.
-- `data/stage2/labels_src/`: **310 annotated crops** (315 label files incl. 5 empty/outside-manifest) — **1,464 boxes** (product_name 320, product_image 327, normal_price 278, promo_price 336, unit_label 16, discount_badge 54, promo_badge 103, bundle_badge 30), split **250 train / 60 val**. 21 label files were refined in v0.4.0; high-overlap, badge, strict clean-`product_image`, per-crop `unit_label`, `price_too_tall`, and 10 hard-example additions applied 2026-12-31 to 2027-01-01 (backups under `labels_src_backup_pre_*`, split copies synced).
-- **Split leakage (found 2026-12-30):** all 60 val crops come from 25 posters that also appear in train (leak fraction 100%; train has 29 posters, val 25). The existing val-60 is an in-poster sanity check, not a generalization benchmark. A local grouped-by-poster split (`data/stage2_grouped/`, 251 train / 59 val crops from 23 / 6 posters, 0 overlap; 10 hard examples in train, val posters unchanged) can be built with `group_eval split --val-posters ...`. A grouped-retrained Stage-2 model from Colab T4 now scores **80.8% mAP@0.5 / 58.9% mAP@50-95** on the 59 honest val crops (vs 94.3% / 71.1% for the leaky v0.4.1 weights on the same split); see section 9.
-- `benchmarks/ocr_text_v1.json`: oracle-box OCR text benchmark, 16 val crops / 75 text boxes (all rare-class val crops; 1 mislabeled packaging-as-badge box skipped).
+- `data/stage2/annotate/`: **325 selected crops** (29 posters: 310 v0.4.2 + 15 val-gap crops) for 8-class annotation.
+- `data/stage2/labels_src/`: **325 annotated selected crops** (330 label files incl. 5 empty/outside-manifest) — **1,535 boxes** (product_name 335, product_image 348, normal_price 292, promo_price 352, unit_label 16, discount_badge 57, promo_badge 103, bundle_badge 32). Raw `data/stage2` split is 250 train / 75 val (legacy val still poster-leaky); authoritative `data/stage2_grouped` split is **251 train / 74 val** (23 / 6 posters, 0 overlap). 21 label files were refined in v0.4.0; high-overlap, badge, strict clean-`product_image`, per-crop `unit_label`, `price_too_tall`, and 10 hard-example additions applied 2026-12-31 to 2027-01-01 (backups under `labels_src_backup_pre_*`, split copies synced).
+- **Split leakage (found 2026-12-30):** all 60 val crops come from 25 posters that also appear in train (leak fraction 100%; train has 29 posters, val 25). The existing val-60 is an in-poster sanity check, not a generalization benchmark. A grouped-by-poster split (`data/stage2_grouped/`, 251 train / 74 val crops from 23 / 6 posters, 0 overlap; 10 hard examples in train, val posters unchanged) can be built with `group_eval split --val-posters ...`. A grouped-retrained Stage-2 model from Colab T4 scored **80.8% mAP@0.5 / 58.9% mAP@50-95** on the old 59-crop grouped val (vs 94.3% / 71.1% for the leaky v0.4.1 weights on the same split); v0.4.3 closes the val gap with 15 extra val crops (val 59 → 74, train 251 unchanged) and re-evaluates both weights; see section 9.
+- `benchmarks/ocr_text_v1.json`: oracle-box OCR text benchmark, 16 rare-class crops / 75 text boxes (selected from the old raw val-60; under poster-grouped split all 16 sit in **train**, so it measures RapidOCR copy accuracy only, not held-out grouped-val generalization; the 6 grouped-val posters have no text GT and grouped-val end-to-end text accuracy is N/A). One mislabeled packaging-as-badge box skipped.
 - `benchmarks/annotation_pilot_v1/`: annotation pilot on the same 16 crops - `gt.json` (92 box / 75 berteks silver), `gt_adjudicated.json` (93 box / 74 berteks, v1.2-adjudicated), `TAXONOMY.md`, prompt, Muse/DeepSeek/our-model v1+v2 predictions, scores. Model kita v2 F1 **0.923** pada GT adjudikasi (0.917 pada GT asli; leaky val, bukan generalisasi), DeepSeek 0.471, Muse 0.330 @ IoU 0.5; belum gold-standard GT.
 - `data/stage2/prelabels/`: **1,194 draft boxes v3** for 300 crops — product_name 298, normal_price 271, promo_price 330, unit_label 110, discount_badge 57, promo_badge 107, bundle_badge 21, product_image 0 (manual).
 - `data/stage2/prelabels_model/`, `data/stage2/prelabels_hybrid/`, `data/stage2/prelabels_final/`: model-draft, hybrid, and final-model drafts for all 300 crops.
@@ -290,7 +296,7 @@ gh release create v0.2.0 research\layout_ocr\releases\promo_poster_ocr_v0.2.0_* 
 
 Release archives are written to `research/layout_ocr/releases/` (ignored by git).
 
-Latest release: **v0.4.2** - 310-crop dataset (1,464 boxes incl. 10 hard examples) + grouped T4 Stage-2 weight (`stage2_best.pt`: `80.8%` mAP@0.5 / `58.9%` mAP@50-95 on 59 honest grouped-val crops; `stage1_best.pt` unchanged) + source. v0.4.1 (300-crop dataset + v0.3.0 weights, refined val-60 `92.5%` / `70.2%` leaky) and v0.4.0 remain available.
+Latest published release: **v0.4.2** - 310-crop dataset (1,464 boxes incl. 10 hard examples) + grouped T4 Stage-2 weight (`stage2_best.pt`: `80.8%` mAP@0.5 / `58.9%` mAP@50-95 on 59 honest grouped-val crops; `stage1_best.pt` unchanged) + source. v0.4.1 (300-crop dataset + v0.3.0 weights, refined val-60 `92.5%` / `70.2%` leaky) and v0.4.0 remain available. **v0.4.3 candidate (local, unpublished/uncommitted):** 325-crop dataset (1,535 boxes), grouped split 251 train / 74 val, weights unchanged from v0.4.2; manifest marked `candidate_unpublished`.
 
 ## Prelabel heuristics v3
 
