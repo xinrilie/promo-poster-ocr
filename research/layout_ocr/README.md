@@ -1,7 +1,7 @@
 # Layout OCR — Hierarchical 2-Stage YOLO11n + RapidOCR
 
 ![Status](https://img.shields.io/badge/status-research%20in%20progress-yellow)
-![Tests](https://img.shields.io/badge/tests-141%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-161%20passing-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
 Research pipeline for extracting product–price pairs from dense retail promo posters (Alfamart, Alfamidi, Indomaret). A 2-stage detector separates card layout and semantic element roles before OCR, so promo prices are not confused with product names, normal prices, badges, or unit labels.
@@ -57,6 +57,7 @@ Design rationale: [docs/architecture.md](docs/architecture.md). Model comparison
 | `dataset.py` | SHA-256 poster pool dedupe, merchant filters, legacy label import, subset selection, deterministic split |
 | `pipeline.py` | `analyze_poster`, `parse_rupiah`, `UltralyticsDetector`, `RapidOCRText` |
 | `evaluate.py` | Product–price pair extraction and precision/recall/F1 pairing score |
+| `pairing_eval.py` | End-to-end pairing evaluator in poster coordinates: pipeline predictions vs pure OCR + proximity baseline, structural GT from grouped-val cards |
 | `annotation_bench.py` | Annotation quality benchmark: box P/R/F1 @ IoU, mIoU, confusion, text accuracy |
 | `ocr_bench.py` | Oracle-box OCR text benchmark runner/scorer |
 | `annotate.py` | OpenCV multi-class annotator (keys 1–8, Enter/N save, right-click delete, `--prelabels`, U undo, C clear, Q quit) |
@@ -74,7 +75,7 @@ Design rationale: [docs/architecture.md](docs/architecture.md). Model comparison
 | `colab/colab_full_run.py` | One-shot Colab runner: release download → grouped split → Stage-2 train + eval → OCR benchmark → Drive |
 | `colab/colab_eval_only.py` | Eval-only Colab runner (no training): crop mAP for release weights + poster-coordinate end-to-end eval + OCR benchmark |
 | `docs/` | Architecture and model-selection notes |
-| `tests/` | 141 tests covering schema, dataset, prelabel, annotate, pipeline, evaluate, training, release, OCR benchmark, annotation benchmark, annotation predictor, taxonomy audit, grouped eval, end-to-end eval, Colab runner and eval-only runner |
+| `tests/` | 161 tests covering schema, dataset, prelabel, annotate, pipeline, evaluate, pairing eval, training, release, OCR benchmark, annotation benchmark, annotation predictor, taxonomy audit, grouped eval, end-to-end eval, Colab runner and eval-only runner |
 
 ## Requirements
 
@@ -184,6 +185,21 @@ python -X utf8 -m research.layout_ocr.run_pipeline --image poster.jpg --stage1-w
 ```powershell
 python -X utf8 -m research.layout_ocr.evaluate --pred hasil\pairs_pred.json --gt hasil\pairs_gt.json
 ```
+
+**Pairing end-to-end di grouped-val (2027-01-01).** `pairing_eval.py` menilai pasangan produk–harga promo di koordinat poster dari 6 poster val grouped (74 crop berlabel, 73 pasangan GT struktural = satu per crop berlabel yang punya `product_name` dan `promo_price`; satu crop tanpa `promo_price` dikecualikan). GT tidak punya teks, jadi kecocokan dinilai secara geometris: box produk hasil prediksi harus cocok dengan box `product_name` GT dan box harga dengan salah satu box `promo_price` GT; cocok jika IoU >= 0.5 **atau** box prediksi berada di dalam box GT (pusat di dalam, luas prediksi <= luas GT) agar box baris OCR tetap bisa cocok dengan GT nama produk multi-baris. Pencocokan satu-ke-satu greedy per poster. Prediksi pipeline dari kartu yang tidak cocok dengan crop berlabel diabaikan dan dihitung di `ignored_pred_pairs`; baseline OCR penuh di-scope dengan pusat box harga di dalam kartu berlabel. Baseline murni OCR + proksimitas: RapidOCR pada poster penuh, deteksi baris harga heuristik (Rp/ribuan, buang `%`, satuan, kata badge), pasangkan tiap harga dengan baris teks non-harga terdekat (bisa di atas atau di bawah, jarak maksimum 0.3 x sisi terpanjang poster).
+
+```powershell
+python -X utf8 -m research.layout_ocr.pairing_eval --pred research\layout_ocr\hasil\colab_v0_4_3_val_gap\metrics\predictions_v0.4.2.json --stage1-root research\layout_ocr\data\stage1 --stage2-dir research\layout_ocr\data\stage2_grouped --out research\layout_ocr\hasil\colab_v0_4_3_val_gap\metrics\pairing_v0.4.2.json
+python -X utf8 -m research.layout_ocr.pairing_eval --baseline --stage1-root research\layout_ocr\data\stage1 --stage2-dir research\layout_ocr\data\stage2_grouped --out research\layout_ocr\hasil\colab_v0_4_3_val_gap\metrics\pairing_baseline.json
+```
+
+| Metode | GT pair | Pred pair | TP | FP | FN | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline OCR penuh + proksimitas | 73 | 120 | 30 | 90 | 43 | 0.250 | 0.411 | **0.311** |
+| Pipeline v0.4.1 (56 pair in-scope; 66 ignored) | 73 | 56 | 56 | 0 | 17 | 1.000 | 0.767 | **0.868** |
+| Pipeline v0.4.2 (50 pair in-scope; 52 ignored) | 73 | 50 | 49 | 1 | 24 | 0.980 | 0.671 | **0.797** |
+
+Rincian jujur: (1) baseline mencocokkan box harga untuk 53/73 pasangan GT, tetapi hanya 30/73 yang juga dapat produk benar; F1 antar-poster sangat bervariasi (85ae 0.536, bc27 0.788, a354 0.033, 6652 dan b600 0.000) karena pemilihan teks terdekat salah mengambil badge/fine print dan harga coret ikut terbaca sebagai harga promo. (2) Recall pipeline dibatasi recall kartu Stage-1 dan elemen/parse Stage-2: hanya 58 dari 74 crop berlabel yang punya kartu prediksi cocok; v0.4.1 mengekstrak pasangan untuk 56 kartu, v0.4.2 untuk 50 kartu (satu FP v0.4.2 berharga 201 dari OCR terpotong). (3) Metrik ini struktural per kartu (bukan per instance harga jika satu kartu punya beberapa `promo_price`), memakai satu split 6 poster, dan bukan evaluasi generalisasi eksternal. Artefak: `hasil/colab_v0_4_3_val_gap/metrics/pairing_v0.4.1.json`, `pairing_v0.4.2.json`, `pairing_baseline.json`, dan `ocr/pairing_baseline_ocr.json` (baris OCR + pasangan baseline; OCR lokal CPU ~62 detik untuk 6 poster).
 
 ### 8. Evaluate honestly (grouped-by-poster + OCR text benchmark)
 
@@ -324,10 +340,11 @@ v3 has 19 regression tests in `tests/test_layout_prelabel.py`. Most remaining ex
 - [x] Train preliminary Stage-1 and Stage-2 YOLO11n on Colab T4 and export ONNX.
 - [x] Retrain final Stage-2 on the full 300-crop dataset (240 train / 60 val): v0.3.0 weights score 92.5% / 70.2% on refined val-60 (90.1% / 68.6% on old labels); v0.4.0 retrain (88.3% / 66.5%) regressed on `unit_label`, so v0.4.1 keeps the v0.3.0 weights.
 - [ ] Enrich dataset with more Alfamart posters (currently only 1 source poster).
-- [ ] Measure per-class mAP@0.5 and end-to-end product–price pairing F1.
+- [x] Measure per-class mAP@0.5 on grouped val and end-to-end product–price pairing F1 (pipeline vs proximity baseline; section 7).
 - [x] Add grouped-by-poster split/leakage tooling and OCR text benchmark v1 (oracle boxes, 75 boxes).
 - [ ] Retrain Stage-2 on the poster-grouped split (Colab) and report grouped per-class metrics + OCR text baseline.
-- [ ] Compare against flat 1-stage detector and plain OCR + proximity baseline.
+- [x] Compare against plain OCR + proximity baseline (pairing F1 0.868/0.797 vs 0.311; section 7).
+- [ ] Compare against flat 1-stage detector.
 - [x] Release annotated Stage-2 dataset through GitHub Releases (v0.2.0).
 
 ## Training results (2026-12-30)
